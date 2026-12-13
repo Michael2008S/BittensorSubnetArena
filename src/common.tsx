@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import {
   ChevronDown,
@@ -67,7 +68,7 @@ export function Modal({
       <div className="inside">
         <header>
           <h2>{title}</h2>
-          <button aria-label="关闭" className="icon" onClick={onClose}>
+          <button aria-label={tr('关闭')} className="icon" onClick={onClose}>
             <X />
           </button>
         </header>
@@ -124,25 +125,26 @@ export function Config({
       <div className="panel-head">
         <h2>
           <SlidersHorizontal />
-          激励配置
+          {tr('激励配置')}
         </h2>
         <button className="link" onClick={() => change(standard)}>
           <RotateCcw />
-          重置
+          {tr('重置')}
         </button>
       </div>
       <Select
-        title="激励预设"
+        title={tr('激励预设')}
         value={idx < 0 ? list.length : idx}
         labels={[...list.map((s) => s.name), ...(idx < 0 ? [ruleName(rules, saved)] : [])]}
         onChange={(i) => change(list[i].rules)}
       />
       {rules.formula && (
         <p className="note formula-text">
-          公式生效中 · {rules.formula}
+          {tr('公式生效中 · ')}
+          {rules.formula}
           <br />
           <button className="link" onClick={() => change({ ...rules, formula: '' })}>
-            改用权重
+            {tr('改用权重')}
           </button>
         </p>
       )}
@@ -193,13 +195,13 @@ export function Config({
       <div className="options">
         <span className="inline">
           <ShieldCheck size={18} />
-          隐藏测试
-          <button className="help" aria-label="了解评分机制" onClick={help}>
+          {tr('隐藏测试')}
+          <button className="help" aria-label={tr('了解评分机制')} onClick={help}>
             <CircleHelp />
           </button>
           <button
             className="switch"
-            aria-label="隐藏测试"
+            aria-label={tr('隐藏测试')}
             role="switch"
             aria-checked={!!rules.audit}
             onClick={() => {
@@ -213,7 +215,7 @@ export function Config({
         {advanced && (
           <button className="link" onClick={advanced}>
             <Settings2 />
-            高级设置
+            {tr('高级设置')}
           </button>
         )}
       </div>
@@ -225,18 +227,18 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
   return (
     <div className="advanced">
       <label>
-        任务场景
+        {tr('任务场景')}
         <Select
-          title="任务场景"
+          title={tr('任务场景')}
           value={r.task}
           labels={tasks}
           onChange={(task) => change({ ...r, task })}
         />
       </label>
       <label>
-        奖励分配
+        {tr('奖励分配')}
         <Select
-          title="奖励分配"
+          title={tr('奖励分配')}
           value={r.payout}
           labels={payoutNames}
           onChange={(payout) => change({ ...r, payout })}
@@ -244,9 +246,9 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
       </label>
       {(
         [
-          ['audit', '每位验证者抽查率', 0, 100, 5],
-          ['validators', '验证者数量', 1, 9, 1],
-          ['risk', '风险策略占比', 10, 90, 10],
+          ['audit', tr('每位验证者抽查率'), 0, 100, 5],
+          ['validators', tr('验证者数量'), 1, 9, 1],
+          ['risk', tr('风险策略占比'), 10, 90, 10],
         ] as const
       ).map(([k, label, min, max, step]) => (
         <label key={k} className="field">
@@ -270,13 +272,15 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
         </label>
       ))}
       <details>
-        <summary>验证预算与误差</summary>
-        <p className="muted">每次检查消耗 2 点独立预算，增加 5 ms 模拟延迟。超额时随机分配检查机会。</p>
+        <summary>{tr('验证预算与误差')}</summary>
+        <p className="muted">
+          {tr('每次检查消耗 2 点独立预算，增加 5 ms 模拟延迟。超额时随机分配检查机会。')}
+        </p>
         {(
           [
-            ['auditBudget', '每轮预算', 126, 36],
-            ['falseAlarm', '误判率', 100, 0],
-            ['miss', '漏判率', 100, 0],
+            ['auditBudget', tr('每轮预算'), 126, 36],
+            ['falseAlarm', tr('误判率'), 100, 0],
+            ['miss', tr('漏判率'), 100, 0],
           ] as const
         ).map(([key, label, max, fallback]) => (
           <label className="field" key={key}>
@@ -284,7 +288,7 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
               {label}
               <b>
                 {r[key] ?? fallback}
-                {key === 'auditBudget' ? ' 点' : '%'}
+                {key === 'auditBudget' ? tr(' 点') : '%'}
               </b>
             </span>
             <input
@@ -306,60 +310,64 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
           checked={!!r.requireAll}
           onChange={(e) => change({ ...r, requireAll: e.target.checked })}
         />{' '}
-        只奖励完整作答
+        {tr('只奖励完整作答')}
       </label>
       <label>
-        奖励准入延迟上限 · {r.maxDelay ?? 1000} ms
+        {tr('奖励准入延迟上限 · ')}
+        {r.maxDelay ?? 1000} ms
         <input
           type="range"
           min="100"
           max="1000"
           step="50"
-          aria-label="奖励准入延迟上限"
+          aria-label={tr('奖励准入延迟上限')}
           value={r.maxDelay ?? 1000}
           onChange={(e) => change({ ...r, maxDelay: +e.target.value })}
         />
       </label>
       <label>
-        每轮奖励池 · {r.reward ?? 100} 点
+        {tr('每轮奖励池 · ')}
+        {r.reward ?? 100}
+        {tr(' 点')}
         <input
           type="range"
           min="10"
           max="1000"
           step="10"
-          aria-label="每轮奖励池"
+          aria-label={tr('每轮奖励池')}
           value={r.reward ?? 100}
           onChange={(e) => change({ ...r, reward: +e.target.value })}
         />
       </label>
       <label>
-        策略人口
+        {tr('策略人口')}
         <Select
-          title="策略人口"
-          labels={['固定人口', '动态迁移']}
+          title={tr('策略人口')}
+          labels={[tr('固定人口'), tr('动态迁移')]}
           value={Number(r.dynamic ?? false)}
           onChange={(v) => change({ ...r, dynamic: Boolean(v) })}
         />
         {r.dynamic && (
           <small>
-            每 10 轮，人均奖励低于平均的策略有 10% 矿工转向人均奖励最高的策略，向上取整，每组至少留 1
-            人。风险占比只决定初始人数。
+            {tr(
+              '每 10 轮，人均奖励低于平均的策略有 10% 矿工转向人均奖励最高的策略，向上取整，每组至少留 1 人。风险占比只决定初始人数。',
+            )}
           </small>
         )}
       </label>
       <label>
-        随机种子
+        {tr('随机种子')}
         <span className="inline">
           <button
-            aria-label="更换种子"
+            aria-label={tr('更换种子')}
             className="link"
             onClick={() => change({ ...r, seed: 1 + ((r.seed + Math.floor(Math.random() * 9998)) % 9999) })}
           >
-            换一组
+            {tr('换一组')}
           </button>
           <input
             type="number"
-            aria-label="随机种子"
+            aria-label={tr('随机种子')}
             min="1"
             max="9999"
             value={r.seed || ''}
@@ -373,7 +381,9 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
         </span>
       </label>
       <p className="muted">
-        种子相同可复现同一批任务。风险组由选择作答、复制答案和随机作答三类策略均分，普通组也按三类均分。
+        {tr(
+          '种子相同可复现同一批任务。风险组由选择作答、复制答案和随机作答三类策略均分，普通组也按三类均分。',
+        )}
       </p>
     </div>
   )

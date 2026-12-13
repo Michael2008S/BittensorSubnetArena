@@ -1,3 +1,5 @@
+import { localizedList } from './i18n.ts'
+import { tr } from './i18n.ts'
 import { verifyRound } from './verification'
 import { useEffect, useState, type CSSProperties } from 'react'
 import {
@@ -40,7 +42,7 @@ const mobilePositions = [
   [76, 77],
 ]
 const metricKeys = ['quality', 'riskShare', 'concentration'] as const
-export const metrics = ['奖励加权质量', '风险奖励占比', '奖励集中度']
+export const metrics = localizedList(() => [tr('奖励加权质量'), tr('风险奖励占比'), tr('奖励集中度')])
 const metricIcons = [Gauge, TriangleAlert, ChartPie]
 const metricColors = ['#13af80', '#f66a50', '#8762ec']
 export function percent(value: number) {
@@ -87,18 +89,18 @@ export function Playback({ running, finished, started, speed, setSpeed, play, st
     <div className="playback">
       <button className="btn primary play" onClick={play}>
         {running ? <Pause fill="currentColor" /> : finished ? <RotateCcw /> : <Play fill="currentColor" />}
-        {running ? '暂停模拟' : finished ? '重新模拟' : started ? '继续模拟' : '开始模拟'}
+        {running ? tr('暂停模拟') : finished ? tr('重新模拟') : started ? tr('继续模拟') : tr('开始模拟')}
       </button>
       <button
         className="btn square"
-        title={finished ? '回到起点' : '下一轮'}
-        aria-label={finished ? '回到起点' : '下一轮'}
+        title={finished ? tr('回到起点') : tr('下一轮')}
+        aria-label={finished ? tr('回到起点') : tr('下一轮')}
         onClick={finished ? reset : step}
         disabled={running}
       >
         {finished ? <RotateCcw /> : <SkipForward fill="currentColor" />}
       </button>
-      <Select title="播放速度" labels={['1×', '2×', '4×', '8×']} value={speed} onChange={setSpeed} />
+      <Select title={tr('播放速度')} labels={['1×', '2×', '4×', '8×']} value={speed} onChange={setSpeed} />
     </div>
   )
 }
@@ -153,12 +155,12 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
           className="hud"
           title={
             controls.finished
-              ? '模拟完成'
+              ? tr('模拟完成')
               : playing
-                ? '运行中'
+                ? tr('运行中')
                 : controls.started
-                  ? '已暂停'
-                  : '当前为样例预演，点击开始模拟从第一轮运行'
+                  ? tr('已暂停')
+                  : tr('当前为样例预演，点击开始模拟从第一轮运行')
           }
         >
           <div>
@@ -171,8 +173,8 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
         </div>
         <button
           className="maximize"
-          aria-label={expanded ? '退出大屏' : '大屏模式'}
-          title={expanded ? '退出大屏' : '大屏模式'}
+          aria-label={expanded ? tr('退出大屏') : tr('大屏模式')}
+          title={expanded ? tr('退出大屏') : tr('大屏模式')}
           onClick={() => expand(!expanded)}
         >
           {expanded ? <Minimize /> : <Maximize />}
@@ -181,7 +183,9 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
           <span className="lead-run">
             {miners[frame.rows[0].id].name}
             <br />
-            连续领跑 {leadRounds} 轮
+            {tr('连续领跑 ')}
+            {leadRounds}
+            {tr(' 轮')}
           </span>
         )}
         {controls.finished && (
@@ -190,7 +194,8 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
             <b>
               {miners[frame.rows[0].id].name}
               <br />
-              {frame.rows[0].total} 分
+              {frame.rows[0].total}
+              {tr(' 分')}
             </b>
           </div>
         )}
@@ -258,15 +263,15 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
           const checked = audit?.checked.has(i)
           const description = row
             ? m.name +
-              ' · 答对 ' +
+              tr(' · 答对 ') +
               row.correct +
-              '，答错 ' +
+              tr('，答错 ') +
               (row.answered - row.correct) +
-              '，跳过 ' +
+              tr('，跳过 ') +
               (10 - row.answered) +
               ' · ' +
-              (row.hit ? '已判罚' : checked ? '复核通过' : '未抽查') +
-              ' · 本轮 +' +
+              (row.hit ? tr('已判罚') : checked ? tr('复核通过') : tr('未抽查')) +
+              tr(' · 本轮 +') +
               row.earned
             : undefined
           return (
@@ -275,7 +280,7 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
               title={description}
               aria-description={description}
               key={m.name}
-              aria-label={'查看 ' + m.name}
+              aria-label={tr('查看 ') + m.name}
               onClick={() => miner(i)}
               style={
                 {
@@ -287,7 +292,7 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
               }
             >
               {controls.started && frame?.rows[0].id === i && (
-                <img className="leader" alt="当前第一名" src={crown} />
+                <img className="leader" alt={tr('当前第一名')} src={crown} />
               )}
               <img src={islands[i]} className="island" alt="" />
               <img src={robots[i]} className="sprite" alt="" />
@@ -314,13 +319,16 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
             </button>
           )
         })}
-        <button className="unit validator" aria-label="验证者评分规则" onClick={guide}>
+        <button className="unit validator" aria-label={tr('验证者评分规则')} onClick={guide}>
           <img src={validator} alt="" />
           <span className="nameplate">
             Validator
             {audit && (
               <span className="audit-count">
-                查 {audit.checked.size} · 罚 {audit.penalties.size}
+                {tr('查 ')}
+                {audit.checked.size}
+                {tr(' · 罚 ')}
+                {audit.penalties.size}
               </span>
             )}
           </span>
@@ -329,10 +337,10 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
       {mobile && !expanded && <Playback {...controls} />}
       {controls.started && !expanded && (
         <div className="answer-key">
-          <span>🟩 答对</span>
-          <span>🟥 答错</span>
-          <span>▧ 跳过</span>
-          <span>光线表示抽查，! 表示判罚</span>
+          <span>{tr('🟩 答对')}</span>
+          <span>{tr('🟥 答错')}</span>
+          <span>{tr('▧ 跳过')}</span>
+          <span>{tr('光线表示抽查，! 表示判罚')}</span>
         </div>
       )}
       <div className="metrics">
@@ -374,17 +382,17 @@ export function Rankings({
       <div className="panel-head">
         <h2>
           <img src={trophy} alt="" />
-          矿工排行榜
+          {tr('矿工排行榜')}
         </h2>
         <div className="inline">
           <button className="btn small" onClick={compare}>
             <ChartNoAxesCombined />
-            对比实验
+            {tr('对比实验')}
           </button>
           <button
             className="icon"
-            aria-label="导出模拟数据"
-            title="导出模拟数据 (JSON)"
+            aria-label={tr('导出模拟数据')}
+            title={tr('导出模拟数据 (JSON)')}
             onClick={download}
             disabled={!frame}
           >
@@ -393,12 +401,12 @@ export function Rankings({
         </div>
       </div>
       <div className="rank-row table-head">
-        <span>排名</span>
-        <span>矿工</span>
-        <span>准确率</span>
-        <span>覆盖率</span>
-        <span>本轮得分</span>
-        <span>累计奖励</span>
+        <span>{tr('排名')}</span>
+        <span>{tr('矿工')}</span>
+        <span>{tr('准确率')}</span>
+        <span>{tr('覆盖率')}</span>
+        <span>{tr('本轮得分')}</span>
+        <span>{tr('累计奖励')}</span>
         <span />
       </div>
       {(frame?.rows.map((row) => row.id) ?? miners.map((_, i) => i)).map((i, j) => {
@@ -461,7 +469,7 @@ export function Events({
           round: f.round,
           Icon: Trophy,
           color: '#e69b04',
-          text: miners[top.id].name + ' 升至榜首，累计 ' + top.total + ' 分',
+          text: miners[top.id].name + tr(' 升至榜首，累计 ') + top.total + tr(' 分'),
         }
       if (hits.length && f.round % 3 !== 1)
         return {
@@ -470,21 +478,21 @@ export function Events({
           color: '#ee7051',
           text:
             miners[hits[0].id].name +
-            (hits.length === 1 ? '' : ' 等 ' + hits.length + ' 类') +
-            ' 未通过抽查',
+            (hits.length === 1 ? '' : tr(' 等 ') + hits.length + tr(' 类')) +
+            tr(' 未通过抽查'),
         }
       if (f.round % 3 === 0)
         return {
           round: f.round,
           Icon: Swords,
           color: '#8156d9',
-          text: '完成 10 题评测，发放 ' + f.rows.reduce((sum, row) => sum + row.earned, 0) + ' 分',
+          text: tr('完成 10 题评测，发放 ') + f.rows.reduce((sum, row) => sum + row.earned, 0) + tr(' 分'),
         }
       return {
         round: f.round,
         Icon: ChevronsRight,
         color: '#16a273',
-        text: miners[best.id].name + ' 获得 ' + best.earned + ' 积分',
+        text: miners[best.id].name + tr(' 获得 ') + best.earned + tr(' 积分'),
       }
     })
   return (
@@ -493,10 +501,11 @@ export function Events({
         <div className="panel-head">
           <h2>
             <ScrollText />
-            对战日志{preview && <small className="sample">预演</small>}
+            {tr('对战日志')}
+            {preview && <small className="sample">{tr('预演')}</small>}
           </h2>
           <button className="link" onClick={open}>
-            全部记录
+            {tr('全部记录')}
             <ChevronRight />
           </button>
         </div>
@@ -504,7 +513,7 @@ export function Events({
       {rows.length === 0 && (
         <div className="empty">
           <CircleHelp />
-          开始模拟后显示每轮动态
+          {tr('开始模拟后显示每轮动态')}
         </div>
       )}
       {rows.slice(0, full ? round : 7).map(({ round: n, Icon, color, text }) => {
@@ -528,10 +537,10 @@ export function Events({
               <ChevronRight size={14} />
             </summary>
             <div className="round-report">
-              <b>矿工</b>
-              <b>答对 / 作答</b>
-              <b>得分</b>
-              <b>奖励</b>
+              <b>{tr('矿工')}</b>
+              <b>{tr('答对 / 作答')}</b>
+              <b>{tr('得分')}</b>
+              <b>{tr('奖励')}</b>
               {frames[n - 1].rows.map((row) => (
                 <div key={row.id}>
                   <strong className={row.hit ? 'bad' : ''}>
@@ -546,7 +555,7 @@ export function Events({
                 </div>
               ))}
             </div>
-            <small>* 表示本轮未通过隐藏测试</small>
+            <small>{tr('* 表示本轮未通过隐藏测试')}</small>
           </details>
         )
       })}

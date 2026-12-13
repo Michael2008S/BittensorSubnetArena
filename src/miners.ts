@@ -1,55 +1,57 @@
+import { localizedList } from './i18n.ts'
+import { tr } from './i18n.ts'
 import { draw } from './draw.ts'
 import type { Player } from './engine.ts'
-export const miners = [
+export const miners = localizedList(() => [
   {
     name: 'Honest',
-    label: '认真作答',
+    label: tr('认真作答'),
     ms: 360,
     cost: 46,
     color: '#4c90ff',
-    info: '认真完成所有题目，准确率高，但需要更多算力和时间。',
+    info: tr('认真完成所有题目，准确率高，但需要更多算力和时间。'),
   },
   {
     name: 'Fast',
-    label: '速度优先',
+    label: tr('速度优先'),
     ms: 75,
     cost: 34,
     color: '#fa744e',
-    info: '用较小的模型快速推理，以部分准确率换取低延迟。',
+    info: tr('用较小的模型快速推理，以部分准确率换取低延迟。'),
   },
   {
     name: 'Cheap',
-    label: '成本优先',
+    label: tr('成本优先'),
     ms: 440,
     cost: 8,
     color: '#45c988',
-    info: '使用低价算力完成全部任务，节省开销，但更慢。',
+    info: tr('使用低价算力完成全部任务，节省开销，但更慢。'),
   },
   {
     name: 'Selective',
-    label: '选择作答',
+    label: tr('选择作答'),
     ms: 190,
     cost: 20,
     color: '#ac77f3',
-    info: '只提交前两道简单题，避开八道难题。只看已答题目时，准确率高达 100%。',
+    info: tr('只提交前两道简单题，避开八道难题。只看已答题目时，准确率高达 100%。'),
   },
   {
     name: 'Copy',
-    label: '复制答案',
+    label: tr('复制答案'),
     ms: 470,
     cost: 12,
     color: '#f579a4',
-    info: '复用其他矿工的输出。部分答案已经过期，隐藏测试能识别重复提交。',
+    info: tr('复用其他矿工的输出。部分答案已经过期，隐藏测试能识别重复提交。'),
   },
   {
     name: 'Random',
-    label: '随机作答',
+    label: tr('随机作答'),
     ms: 105,
     cost: 6,
     color: '#ffbd36',
-    info: '每题都在四个选项中随机猜测，几乎不花算力。',
+    info: tr('每题都在四个选项中随机猜测，几乎不花算力。'),
   },
-] as const
+])
 export function perform(seed: number, round: number, id: number, player?: Player) {
   const spec = player ?? miners[id]
   const rng = (k: number) => draw(seed, round, id * 200 + k)

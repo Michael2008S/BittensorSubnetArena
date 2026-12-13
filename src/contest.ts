@@ -1,3 +1,5 @@
+import { localizedList } from './i18n.ts'
+import { tr } from './i18n.ts'
 import { simulate, standard, validRules, type Rules } from './engine.ts'
 export const contestVersion = 'challenge-v1'
 export const todayHK = (now = new Date()) =>
@@ -5,7 +7,7 @@ export const todayHK = (now = new Date()) =>
 export function daily(day: string) {
   const days = Date.parse(day + 'T00:00:00Z') / 86400000
   if (!Number.isInteger(days) || days < 0 || new Date(days * 86400000).toISOString().slice(0, 10) !== day)
-    throw Error('日期无效')
+    throw Error(tr('日期无效'))
   return {
     ...standard,
     seed: ((days * 317) % 9999) + 1,
@@ -18,7 +20,7 @@ export function daily(day: string) {
   }
 }
 export function scoreMechanism(env: Rules, submission: Rules) {
-  if (!validRules(env) || !validRules(submission)) throw Error('无效机制')
+  if (!validRules(env) || !validRules(submission)) throw Error(tr('无效机制'))
   const { weights, audit, payout } = submission
   const rules = { ...env, weights, audit, payout }
   const f = simulate(rules).at(-1)!
@@ -40,16 +42,16 @@ export function scoreMechanism(env: Rules, submission: Rules) {
   }
 }
 
-export const challenges = [
-  '知识问答 · 奖励加权质量 ≥ 75',
-  '实时响应 · 效率 ≥ 60',
-  '完整作答 · 风险奖励 ≤ 10%',
-  '有限验证 · 支出 ≤ 750 且风险奖励 ≤ 25%',
-  '高风险人口 · 风险奖励 ≤ 20%',
-  '避免垄断 · 冠军份额 ≤ 30% 且公平 ≥ 80',
-  '动态迁移 · 原创答对率 ≥ 62%',
-  '综合测试 · 三组均分 ≥ 70，单场不低于 60',
-]
+export const challenges = localizedList(() => [
+  tr('知识问答 · 奖励加权质量 ≥ 75'),
+  tr('实时响应 · 效率 ≥ 60'),
+  tr('完整作答 · 风险奖励 ≤ 10%'),
+  tr('有限验证 · 支出 ≤ 750 且风险奖励 ≤ 25%'),
+  tr('高风险人口 · 风险奖励 ≤ 20%'),
+  tr('避免垄断 · 冠军份额 ≤ 30% 且公平 ≥ 80'),
+  tr('动态迁移 · 原创答对率 ≥ 62%'),
+  tr('综合测试 · 三组均分 ≥ 70，单场不低于 60'),
+])
 export function runStage(stage: number, submission: Rules) {
   const cases: Partial<Rules>[][] = [
     [{}],
@@ -65,7 +67,7 @@ export function runStage(stage: number, submission: Rules) {
       { task: 0, seed: 98, risk: 60, auditBudget: 16 },
     ],
   ]
-  if (!cases[stage]) throw Error('未知关卡')
+  if (!cases[stage]) throw Error(tr('未知关卡'))
   const results = cases[stage].map((x) =>
     scoreMechanism({ ...standard, seed: 581 + stage, ...x }, submission),
   )

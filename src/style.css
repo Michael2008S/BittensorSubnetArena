@@ -2686,3 +2686,63 @@ details p {
     transform: rotate(360deg);
   }
 }
+.locale {
+  font-weight: 750;
+  font-size: 13px;
+  padding: 5px;
+  border: 1px solid #c4c4ba;
+  border-radius: 6px;
+}
+html[lang='en'] .btn {
+  white-space: normal;
+  line-height: 1.2;
+}
+html[lang='en'] .answer-key {
+  font-size: 11px;
+}
+html[lang='en'] .preview-bar {
+  gap: 8px;
+}
+html[lang='en'] .config h2 {
+  font-size: 18px;
+}
+html[lang='en'] .score-card,
+html[lang='en'] .compare-row > * {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1080px) {
+  .tools > button:first-child {
+    margin-right: 0;
+    padding-right: 6px;
+  }
+  .tools {
+    gap: 3px;
+  }
+}
+@media (max-width: 470px) {
+  .brand {
+    font-size: 25px;
+    gap: 4px;
+  }
+  .tools .coins img {
+    display: none;
+  }
+  .tools {
+    gap: 1px;
+  }
+  .locale {
+    font-size: 11px;
+    padding: 4px;
+  }
+  html[lang='en'] nav button {
+    font-size: 12px;
+    gap: 3px;
+    padding-inline: 3px;
+  }
+  html[lang='en'] .page-title {
+    flex-wrap: wrap;
+  }
+  html[lang='en'] .steps {
+    font-size: 11px;
+  }
+}

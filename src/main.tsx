@@ -1,3 +1,5 @@
+import { localizedList } from './i18n.ts'
+import { tr, locale, switchLanguage } from './i18n.ts'
 import { FormulaEditor } from './FormulaEditor'
 import { SharePanel } from './SharePanel'
 import { ContestPage } from './ContestPage'
@@ -43,7 +45,7 @@ import {
   type Scheme,
 } from './engine'
 
-const pages = ['学习闯关', '模拟竞技场', '机制工坊']
+const pages = localizedList(() => [tr('学习闯关'), tr('模拟竞技场'), tr('机制工坊')])
 const icons = [Gamepad2, Swords, Blocks]
 const pageKeys = ['learn', 'simulate', 'build', 'miner', 'validator', 'home', 'daily']
 const currentPage = () => {
@@ -123,13 +125,13 @@ function Workshop({
   }
   function store() {
     const key = name.trim()
-    if (!key) return setMessage('请先输入机制名称。')
-    if ([...saved, ...presets].some((x) => x.name === key) || key === '自定义规则')
-      return setMessage('名称已存在，请换一个名称。')
+    if (!key) return setMessage(tr('请先输入机制名称。'))
+    if ([...saved, ...presets].some((x) => x.name === key) || key === tr('自定义规则'))
+      return setMessage(tr('名称已存在，请换一个名称。'))
     const named = { ...rules, subnet: key }
     setRules(named)
     save({ name: key, rules: named })
-    setMessage('已保存「' + key + '」，可在竞技场的激励预设中选择。')
+    setMessage(tr('已保存「') + key + tr('」，可在竞技场的激励预设中选择。'))
   }
   const final = useMemo(() => simulate(rules).at(-1)!, [rules])
   const evaluation = useMemo(() => (challenge ? evaluateChallenge(rules) : []), [challenge, rules])
@@ -139,28 +141,33 @@ function Workshop({
       <div className="page-title">
         <h1>
           <Blocks />
-          机制工坊
+          {tr('机制工坊')}
         </h1>
         <button className="link" onClick={() => guide(rules)}>
           <BookOpen />
-          评分说明
+          {tr('评分说明')}
         </button>
       </div>
       {challenge && (
         <p className="note">
-          第 6 关 · 固定问答评测，每组 100 轮、3
-          位验证者。只提交权重、分配方式和抽查率。下方自由预演独立计算。
+          {tr(
+            '第 6 关 · 固定问答评测，每组 100 轮、3 位验证者。只提交权重、分配方式和抽查率。下方自由预演独立计算。',
+          )}
           {evaluation.map((x) => (
             <span key={x.risk}>
               <br />
-              风险人口 {x.risk}% · 冠军 {miners[x.winner].name} · 风险奖励 {x.share.toFixed(2)}% ·{' '}
-              {x.passed ? '通过' : '待改进'}
+              {tr('风险人口 ')}
+              {x.risk}
+              {tr('% · 冠军 ')}
+              {miners[x.winner].name}
+              {tr(' · 风险奖励 ')}
+              {x.share.toFixed(2)}% · {x.passed ? tr('通过') : tr('待改进')}
             </span>
           ))}
           <br />
           {passes
-            ? '已达到通关目标，应用到竞技场即可完成挑战。'
-            : '每组均需 Honest 排第一，风险奖励占比不超过 10%。试试增加覆盖率和抽查率。'}
+            ? tr('已达到通关目标，应用到竞技场即可完成挑战。')
+            : tr('每组均需 Honest 排第一，风险奖励占比不超过 10%。试试增加覆盖率和抽查率。')}
         </p>
       )}
       <div className="build-grid">
@@ -169,7 +176,7 @@ function Workshop({
           <div className="panel-head">
             <h2>
               <FlaskConical />
-              实验参数
+              {tr('实验参数')}
             </h2>
           </div>
           <FormulaEditor
@@ -182,12 +189,12 @@ function Workshop({
         <Forecast f={final} />
       </div>
       <div className="emblems">
-        <b>子网图标</b>
+        <b>{tr('子网图标')}</b>
         {miners.map((m, i) => (
           <button
             key={i}
             className="icon"
-            aria-label={'选择图标 ' + m.name}
+            aria-label={tr('选择图标 ') + m.name}
             aria-pressed={(rules.emblem ?? 0) === i}
             onClick={() => change({ ...rules, emblem: i })}
           >
@@ -198,18 +205,18 @@ function Workshop({
       <div className="panel save">
         <input
           type="text"
-          placeholder="子网名称（最多 20 字）"
-          aria-label="机制名称"
+          placeholder={tr('子网名称（最多 20 字）')}
+          aria-label={tr('机制名称')}
           maxLength={20}
           value={name}
           onChange={(e) => change({ ...rules, subnet: e.target.value })}
         />
         <button className="btn" onClick={store} disabled={!validRules(rules)}>
           <Save />
-          保存预设
+          {tr('保存预设')}
         </button>
         <button className="btn primary" disabled={!validRules(rules)} onClick={() => apply(rules)}>
-          应用到竞技场
+          {tr('应用到竞技场')}
           <ArrowRight />
         </button>
       </div>
@@ -219,14 +226,14 @@ function Workshop({
         <div className="panel collection">
           <h2>
             <HardDrive />
-            我的预设
+            {tr('我的预设')}
           </h2>
           {saved.map((s) => (
             <div key={s.name}>
               <button className="link" onClick={() => change(s.rules)}>
                 {s.name}
               </button>
-              <button className="icon" aria-label={'删除 ' + s.name} onClick={() => deleteRule(s.name)}>
+              <button className="icon" aria-label={tr('删除 ') + s.name} onClick={() => deleteRule(s.name)}>
                 <X />
               </button>
             </div>
@@ -238,6 +245,7 @@ function Workshop({
 }
 
 function App() {
+  const [, setLocale] = useState(locale)
   const [page, setPage] = useState(currentPage)
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 870px)').matches)
   useEffect(() => {
@@ -426,11 +434,11 @@ function App() {
     >
       <header className="top">
         <div className="shell">
-          <button className="brand" title="角色首页" onClick={() => go(5)}>
+          <button className="brand" title={tr('角色首页')} onClick={() => go(5)}>
             <img src="./icon.svg" alt="" />
             Subnet Arena
           </button>
-          <nav aria-label="模式">
+          <nav aria-label={tr('模式')}>
             {pages.map((title, i) => {
               const Icon = icons[i]
               return (
@@ -442,13 +450,21 @@ function App() {
             })}
           </nav>
           <div className="tools">
-            <button title="学习积分" aria-label="学习积分" onClick={() => modal('wallet')}>
+            <button title={tr('学习积分')} aria-label={tr('学习积分')} onClick={() => modal('wallet')}>
               <Coin amount={game.balance} />
             </button>
             <button
+              className="locale"
+              aria-label={locale === 'en' ? '切换为中文' : 'Switch to English'}
+              title={locale === 'en' ? 'Switch to Chinese' : '切换为英文'}
+              onClick={() => setLocale(switchLanguage())}
+            >
+              {locale === 'en' ? '中文' : 'EN'}
+            </button>
+            <button
               className="icon"
-              title={sound ? '关闭音效' : '开启音效'}
-              aria-label={sound ? '关闭音效' : '开启音效'}
+              title={sound ? tr('关闭音效') : tr('开启音效')}
+              aria-label={sound ? tr('关闭音效') : tr('开启音效')}
               onClick={() => {
                 if (!sound) tone(820, true)
                 soundOn(!sound)
@@ -456,42 +472,55 @@ function App() {
             >
               {sound ? <Volume2 /> : <VolumeX />}
             </button>
-            <button className="icon" aria-label="游戏指南" title="游戏指南" onClick={() => guide()}>
+            <button
+              className="icon"
+              aria-label={tr('游戏指南')}
+              title={tr('游戏指南')}
+              onClick={() => guide()}
+            >
               <CircleHelp />
             </button>
           </div>
         </div>
       </header>
       <main className="shell">
-        {noStorage && <p className="note">当前浏览器无法写入本地存储，刷新后进度可能丢失。</p>}
+        {noStorage && <p className="note">{tr('当前浏览器无法写入本地存储，刷新后进度可能丢失。')}</p>}
         {page === 1 && (
           <div className="archive-bar">
             {rules.subnet && (
               <b className="subnet-title">
-                <Robot id={rules.emblem ?? 0} /> {rules.subnet} · 每轮 {rules.reward ?? 100} 点
+                <Robot id={rules.emblem ?? 0} /> {rules.subnet}
+                {tr(' · 每轮 ')}
+                {rules.reward ?? 100}
+                {tr(' 点')}
               </b>
             )}
             <button className="link" onClick={() => go(4)}>
-              验证者值班
+              {tr('验证者值班')}
             </button>
             <button className="link" onClick={() => go(3)}>
-              矿工经营
+              {tr('矿工经营')}
             </button>
             <button className="link" onClick={() => modal('archive')}>
-              实验历史
+              {tr('实验历史')}
             </button>
             <button className="link" onClick={() => modal('compare')}>
-              快速对比
+              {tr('快速对比')}
             </button>
           </div>
         )}
         {page === 1 && !started && round > 0 && (
           <div className="preview-bar">
             <span>
-              <b>样例预演 · 第 {round} 轮</b>　播放和单步都会从第 1 轮开始。
+              <b>
+                {tr('样例预演 · 第 ')}
+                {round}
+                {tr(' 轮')}
+              </b>
+              {tr('　播放和单步都会从第 1 轮开始。')}
             </span>
             <button className="link" onClick={() => go(0)}>
-              跟着教程玩 →
+              {tr('跟着教程玩 →')}
             </button>
           </div>
         )}
@@ -573,17 +602,17 @@ function App() {
       <footer className="shell">
         <span>
           <i />
-          Bittensor 本地教学模拟 · 积分无实际价值
+          {tr('Bittensor 本地教学模拟 · 积分无实际价值')}
         </span>
         <span>SUBNET ARENA &nbsp; v1.0</span>
       </footer>
       {popup === 'guide' && (
-        <Modal title="竞技场指南" onClose={close}>
+        <Modal title={tr('竞技场指南')} onClose={close}>
           <Guide rules={draft} />
         </Modal>
       )}
       {popup === 'advanced' && (
-        <Modal title="高级设置" onClose={close}>
+        <Modal title={tr('高级设置')} onClose={close}>
           <Advanced rules={draft} change={setDraft} />
           <button
             className="btn primary"
@@ -594,47 +623,49 @@ function App() {
             }}
           >
             <Check />
-            应用设置
+            {tr('应用设置')}
           </button>
         </Modal>
       )}
       {popup === 'archive' && (
-        <Modal title="实验历史" onClose={close}>
+        <Modal title={tr('实验历史')} onClose={close}>
           <Archive canSave={!!frame} add={addSnapshot} items={snapshots} save={record} restore={restore} />
         </Modal>
       )}
       {popup === 'log' && (
-        <Modal title="全部对战日志" onClose={close}>
+        <Modal title={tr('全部对战日志')} onClose={close}>
           <Events frames={frames} round={round} full />
         </Modal>
       )}
       {popup === 'compare' && (
-        <Modal title="对比实验" onClose={close} wide>
+        <Modal title={tr('对比实验')} onClose={close} wide>
           <Compare rules={rules} last={last} saved={saved} apply={apply} />
         </Modal>
       )}
       {typeof popup === 'number' && (
-        <Modal title={miners[popup].name + ' · 矿工详情'} onClose={close}>
+        <Modal title={miners[popup].name + tr(' · 矿工详情')} onClose={close}>
           <Details frame={frame} id={popup} rules={rules} />
         </Modal>
       )}
       {popup === 'wallet' && (
-        <Modal title="学习积分" onClose={close}>
+        <Modal title={tr('学习积分')} onClose={close}>
           <h2>
             <Coin amount={game.balance} />
           </h2>
           <p>
-            初始资金 1,000
-            点，用于学习闯关中的算力采购、模型部署与升级。模拟竞技场的奖励单独计算。虚拟积分不可兑换。
+            {tr(
+              '初始资金 1,000 点，用于学习闯关中的算力采购、模型部署与升级。模拟竞技场的奖励单独计算。虚拟积分不可兑换。',
+            )}
           </p>
           <button className="btn primary" onClick={() => go(0)}>
-            学习闯关 · 已完成 {game.stage} / 6
+            {tr('学习闯关 · 已完成 ')}
+            {game.stage} / 6
           </button>
         </Modal>
       )}
       {popup === 'reset' && (
-        <Modal title="重新开始学习？" onClose={close}>
-          <p>将清除六关进度并恢复 1,000 点初始积分。保存的激励预设会保留。</p>
+        <Modal title={tr('重新开始学习？')} onClose={close}>
+          <p>{tr('将清除六关进度并恢复 1,000 点初始积分。保存的激励预设会保留。')}</p>
           <button
             className="btn primary"
             onClick={() => {
@@ -642,13 +673,17 @@ function App() {
               close()
             }}
           >
-            确认重开
+            {tr('确认重开')}
           </button>
         </Modal>
       )}
       {popup === 'delete' && (
-        <Modal title="删除预设？" onClose={close}>
-          <p>从本机移除「{pending}」。</p>
+        <Modal title={tr('删除预设？')} onClose={close}>
+          <p>
+            {tr('从本机移除「')}
+            {pending}
+            {locale === 'en' ? '”?' : '”。'}
+          </p>
           <button
             className="btn primary"
             onClick={() => {
@@ -656,18 +691,19 @@ function App() {
               close()
             }}
           >
-            删除
+            {tr('删除')}
           </button>
         </Modal>
       )}
       {popup === 'win' && (
-        <Modal title="六关全部完成！" onClose={close}>
+        <Modal title={tr('六关全部完成！')} onClose={close}>
           <p>
-            你设计的问答子网让 Honest 在三组评测中都领先，风险策略获得的奖励不超过 10%。通关奖励 200
-            点已加入学习积分。
+            {tr(
+              '你设计的问答子网让 Honest 在三组评测中都领先，风险策略获得的奖励不超过 10%。通关奖励 200 点已加入学习积分。',
+            )}
           </p>
           <button className="btn primary" onClick={close}>
-            查看竞技场
+            {tr('查看竞技场')}
           </button>
         </Modal>
       )}

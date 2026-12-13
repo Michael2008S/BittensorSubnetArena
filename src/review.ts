@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { simulate, standard } from './engine.ts'
 export function reviewTasks(day: number) {
   const f = simulate({ ...standard, seed: 600 + day, audit: 0 }, day).at(-1)!
@@ -23,7 +24,7 @@ export function grade(day: number, checks: number[], flags: number[]) {
         group.some((i) => !Number.isInteger(i) || !tasks[i]) || new Set(group).size !== group.length,
     )
   )
-    throw Error('检查无效')
+    throw Error(tr('检查无效'))
   const rows = tasks.map((task, i) => ({ ...task, risk: task.id >= 3, flagged: flags.includes(i) }))
   const missed = rows.filter((x) => x.risk && !x.flagged).length
   const falseAlarms = rows.filter((x) => !x.risk && x.flagged).length

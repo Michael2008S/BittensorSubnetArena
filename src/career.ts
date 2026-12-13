@@ -1,3 +1,5 @@
+import { localizedList } from './i18n.ts'
+import { tr } from './i18n.ts'
 import { presets, simulate, rowFor } from './engine.ts'
 export const models = [
   { name: 'Swift', accuracy: 76, ms: 130, cost: 22, price: 120 },
@@ -36,7 +38,7 @@ export function quote(plan: Plan, history: Plan[]) {
   }
 }
 export function settle(history: Plan[]) {
-  if (history.length > seasonLength) throw Error('赛季已结束')
+  if (history.length > seasonLength) throw Error(tr('赛季已结束'))
   let balance = 1000
   return history.map((plan, i) => {
     if (
@@ -44,9 +46,9 @@ export function settle(history: Plan[]) {
       ![0, 1, 2].includes(plan.model) ||
       [plan.gpu, plan.research, plan.parallel, plan.hard].some((x) => typeof x !== 'boolean')
     )
-      throw Error('无效配置')
+      throw Error(tr('无效配置'))
     const q = quote(plan, history.slice(0, i))
-    if (q.total > balance) throw Error('余额不足')
+    if (q.total > balance) throw Error(tr('余额不足'))
     let revenue = 0
     const ranks: number[] = []
     for (let b = 0; b < q.batches; b++) {
@@ -61,13 +63,13 @@ export function settle(history: Plan[]) {
   })
 }
 
-export const achievements = [
-  ['首次盈利', '单期净收益大于零'],
-  ['连续夺冠', '连续两期全部批次排名第一'],
-  ['精打细算', '单期推理与维护合计不超过 20 点且盈利'],
-  ['完赛', '完成一个 12 期赛季'],
-  ['模型收藏家', '部署全部三款模型'],
-]
+export const achievements = localizedList(() => [
+  [tr('首次盈利'), tr('单期净收益大于零')],
+  [tr('连续夺冠'), tr('连续两期全部批次排名第一')],
+  [tr('精打细算'), tr('单期推理与维护合计不超过 20 点且盈利')],
+  [tr('完赛'), tr('完成一个 12 期赛季')],
+  [tr('模型收藏家'), tr('部署全部三款模型')],
+])
 export type Progress = { seen: number[]; badges: number[]; seasons: number[] }
 export function milestones(
   ledger: ReturnType<typeof settle>,

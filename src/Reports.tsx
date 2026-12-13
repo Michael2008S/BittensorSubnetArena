@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import ExperimentWorker from './experiment.worker?worker&inline'
 import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, ShieldCheck } from 'lucide-react'
@@ -34,23 +35,26 @@ export function Details({ frame, id, rules }: { frame?: Frame; id: number; rules
       {row && frame ? (
         <>
           <h3>
-            第 {frame.round} 轮 · 累计排名 #{row.rank}
+            {tr('第 ')}
+            {frame.round}
+            {tr(' 轮 · 累计排名 #')}
+            {row.rank}
           </h3>
           <dl>
             {[
-              ['答对 / 作答 / 总题量', row.correct + ' / ' + row.answered + ' / 10'],
+              [tr('答对 / 作答 / 总题量'), row.correct + ' / ' + row.answered + ' / 10'],
               [
-                '本轮人数 / 人均奖励',
-                row.population + ' 人 / ' + (row.earned / row.population).toFixed(2) + ' 点',
+                tr('本轮人数 / 人均奖励'),
+                row.population + tr(' 人 / ') + (row.earned / row.population).toFixed(2) + tr(' 点'),
               ],
-              ['准确率', row.accuracy + '%'],
-              ['覆盖率', row.coverage + '%'],
-              ['响应时间', row.ms + ' ms'],
-              ['每题成本', row.cost + ' 点'],
-              ['累计抽查命中', row.hits + ' 轮'],
-              ['本轮得分', row.score.toFixed(2)],
-              ['本轮奖励', <Coin amount={row.earned} />],
-              ['累计奖励', <Coin amount={row.total} />],
+              [tr('准确率'), row.accuracy + '%'],
+              [tr('覆盖率'), row.coverage + '%'],
+              [tr('响应时间'), row.ms + ' ms'],
+              [tr('每题成本'), row.cost + tr(' 点')],
+              [tr('累计抽查命中'), row.hits + tr(' 轮')],
+              [tr('本轮得分'), row.score.toFixed(2)],
+              [tr('本轮奖励'), <Coin amount={row.earned} />],
+              [tr('累计奖励'), <Coin amount={row.total} />],
             ].map(([k, v]) => (
               <div key={String(k)}>
                 <dt>{k}</dt>
@@ -59,24 +63,27 @@ export function Details({ frame, id, rules }: { frame?: Frame; id: number; rules
             ))}
           </dl>
           <details>
-            <summary>展开得分计算</summary>
+            <summary>{tr('展开得分计算')}</summary>
             <p className="muted">
               {rules.formula ||
                 [row.accuracy, row.speed, row.saving, row.coverage]
                   .map((v, i) => factors[i] + ' ' + v.toFixed(1) + ' × ' + rules.weights[i] + '%')
                   .join(' ＋ ')}{' '}
-              = {(row.score * (row.hit ? 10 : 1)).toFixed(2)} 分
-              {row.hit ? '，抽查扣分后为 ' + row.score.toFixed(2) + ' 分' : ''}。
+              = {(row.score * (row.hit ? 10 : 1)).toFixed(2)}
+              {tr(' 分')}
+              {row.hit ? tr('，抽查扣分后为 ') + row.score.toFixed(2) + tr(' 分') : ''}。
             </p>
           </details>
           <p className="note">
-            {!eligible(rules, row) && <b>本轮未达到作答或延迟门槛，无奖励资格。</b>}
-            {row.hit ? '本轮未通过隐藏测试，得分降至原始分的 10%。' : '本轮没有受到隐藏测试扣分。'}按「
-            {payoutNames[rules.payout]}」分配奖励，排名按累计积分计算。
+            {!eligible(rules, row) && <b>{tr('本轮未达到作答或延迟门槛，无奖励资格。')}</b>}
+            {row.hit ? tr('本轮未通过隐藏测试，得分降至原始分的 10%。') : tr('本轮没有受到隐藏测试扣分。')}
+            {tr('按「')}
+            {payoutNames[rules.payout]}
+            {tr('」分配奖励，排名按累计积分计算。')}
           </p>
         </>
       ) : (
-        <p>开始模拟后，可查看本轮提交记录与奖励。</p>
+        <p>{tr('开始模拟后，可查看本轮提交记录与奖励。')}</p>
       )}
     </>
   )
@@ -85,63 +92,95 @@ export function Guide({ rules: r }: { rules: Rules }) {
   return (
     <div className="guide">
       <p>
-        在这个模拟子网中，六类矿工（Miner）执行任务，验证者（Validator）评估结果。你可以设计评分规则，再观察谁会赢。
+        {tr(
+          '在这个模拟子网中，六类矿工（Miner）执行任务，验证者（Validator）评估结果。你可以设计评分规则，再观察谁会赢。',
+        )}
       </p>
       <p className="note">
-        试试「仅看准确率」，再切到「覆盖率与隐藏测试」。点击「对比实验」，查看同一组任务下两种规则的差别。
+        {tr(
+          '试试「仅看准确率」，再切到「覆盖率与隐藏测试」。点击「对比实验」，查看同一组任务下两种规则的差别。',
+        )}
       </p>
-      <h3>如何运行</h3>
+      <h3>{tr('如何运行')}</h3>
       <p>
-        竞技场初始展示前 24 轮样例。开始模拟会从第 1 轮运行至第 100
-        轮。切换规则时按当前轮数重新预演，其他权重会自动调整，合计保持 100%。点击角色即可查看答题记录。
+        {tr(
+          '竞技场初始展示前 24 轮样例。开始模拟会从第 1 轮运行至第 100 轮。切换规则时按当前轮数重新预演，其他权重会自动调整，合计保持 100%。点击角色即可查看答题记录。',
+        )}
       </p>
-      <h3>每轮 10 题，奖励 {r.reward ?? 100} 积分</h3>
+      <h3>
+        {tr('每轮 10 题，奖励 ')}
+        {r.reward ?? 100}
+        {tr(' 积分')}
+      </h3>
       <p>
-        {tasks[r.task]}场景的基础分为
+        {tasks[r.task]}
+        {tr('场景的基础分为')}
         {r.formula || factors.map((f, i) => f + ' × ' + r.weights[i] + '%').join(' ＋ ')}
-        。准确率按已答题计算，覆盖率按全部题计算。
+        {tr('。准确率按已答题计算，覆盖率按全部题计算。')}
       </p>
       <p>
-        速度分为 100 减去毫秒数 ÷ {r.task === 1 ? 5 : 10}，成本效率为 100 减去每题成本 ×{' '}
-        {r.task === 2 ? '1.8' : '1'}，最低为 0。
+        {tr('速度分为 100 减去毫秒数 ÷ ')}
+        {r.task === 1 ? 5 : 10}
+        {tr('，成本效率为 100 减去每题成本 ×')} {r.task === 2 ? '1.8' : '1'}
+        {tr('，最低为 0。')}
       </p>
       <p>
-        每位验证者独立抽查。任一判罚使得分仅保留 10%。每轮预算 {r.auditBudget ?? 36} 点，每次消耗 2
-        点，漏判率 {r.miss ?? 0}%，误判率 {r.falseAlarm ?? 0}%。当前 {r.validators} 位验证者各抽查 {r.audit}
-        %，预算限制前至少发起一次检查的概率 {percent(100 * (1 - (1 - r.audit / 100) ** r.validators))}。
+        {tr('每位验证者独立抽查。任一判罚使得分仅保留 10%。每轮预算 ')}
+        {r.auditBudget ?? 36}
+        {tr(' 点，每次消耗 2 点，漏判率 ')}
+        {r.miss ?? 0}
+        {tr('%，误判率 ')}
+        {r.falseAlarm ?? 0}
+        {tr('%。当前 ')}
+        {r.validators}
+        {tr(' 位验证者各抽查 ')}
+        {r.audit}
+        {tr('%，预算限制前至少发起一次检查的概率 ')}
+        {percent(100 * (1 - (1 - r.audit / 100) ** r.validators))}。
       </p>
       <p>
-        只有响应不超过 {r.maxDelay ?? 1000} ms{r.requireAll ? ' 且答满 10 题' : ''}{' '}
-        的策略可以分配奖励。全部提交仍计入产出与验证开销。 「{payoutNames[r.payout]}」
-        {['按得分', '按得分的四次方放大差距', '只给本轮最高分的策略'][r.payout]}
-        ，再按各类矿工的数量加权，整数余量按小数部分从大到小补齐。每个角色代表同类矿工，积分为该类总数。
+        {tr('只有响应不超过 ')}
+        {r.maxDelay ?? 1000} ms{r.requireAll ? tr(' 且答满 10 题') : ''}{' '}
+        {tr('的策略可以分配奖励。全部提交仍计入产出与验证开销。 「')}
+        {payoutNames[r.payout]}」
+        {[tr('按得分'), tr('按得分的四次方放大差距'), tr('只给本轮最高分的策略')][r.payout]}
+        {tr(
+          '，再按各类矿工的数量加权，整数余量按小数部分从大到小补齐。每个角色代表同类矿工，积分为该类总数。',
+        )}
       </p>
-      <h3>怎样读懂指标</h3>
+      <h3>{tr('怎样读懂指标')}</h3>
       <p>
-        <b>奖励加权质量</b>
-        　以每轮奖励为权重，对各类矿工答对题数占全部题的比例求累计加权平均。复制答案的原创贡献记为零。
+        <b>{tr('奖励加权质量')}</b>
+        {tr('以每轮奖励为权重，对各类矿工答对题数占全部题的比例求累计加权平均。复制答案的原创贡献记为零。')}
       </p>
       <p>
-        <b>风险奖励占比</b>　Selective、Copy 和 Random 累计获得的积分占比。
+        <b>{tr('风险奖励占比')}</b>
+        {tr('　Selective、Copy 和 Random 累计获得的积分占比。')}
         <br />
-        <b>奖励集中度</b>　累计排名第一的策略占总奖励的比例，越高越集中。折线展示最近 24
-        轮各项累计指标的变化。
+        <b>{tr('奖励集中度')}</b>
+        {tr('　累计排名第一的策略占总奖励的比例，越高越集中。折线展示最近 24 轮各项累计指标的变化。')}
       </p>
       <p>
-        <b>贡献匹配度</b>
-        　比较各类矿工的奖励份额和原创答对题量份额，扣除需重新分配才能使两者一致的奖励比例。100%
-        表示完全匹配。这是一种衡量分配公平性的视角。
+        <b>{tr('贡献匹配度')}</b>
+        {tr(
+          '比较各类矿工的奖励份额和原创答对题量份额，扣除需重新分配才能使两者一致的奖励比例。100% 表示完全匹配。这是一种衡量分配公平性的视角。',
+        )}
       </p>
       <p>
-        <b>运行效率</b>
-        　速度分和成本效率分的平均值，再按每轮奖励加权。快速猜测也可能拿到高效率分，需要结合奖励加权质量一起看。
+        <b>{tr('运行效率')}</b>
+        {tr(
+          '速度分和成本效率分的平均值，再按每轮奖励加权。快速猜测也可能拿到高效率分，需要结合奖励加权质量一起看。',
+        )}
       </p>
-      <h3>模拟边界</h3>
+      <h3>{tr('模拟边界')}</h3>
       <p>
-        所有任务、算力、积分和检测效果均为本地教学假设。这里不连接钱包和链上网络，评分公式是本游戏的规则。右上角余额仅用于学习闯关，与模拟奖励分开。
+        {tr(
+          '所有任务、算力、积分和检测效果均为本地教学假设。这里不连接钱包和链上网络，评分公式是本游戏的规则。右上角余额仅用于学习闯关，与模拟奖励分开。',
+        )}
       </p>
       <a href="https://www.bittensor.com/docs" target="_blank" rel="noreferrer">
-        Bittensor 官方文档 <ArrowUpRight size={16} />
+        {tr('Bittensor 官方文档 ')}
+        <ArrowUpRight size={16} />
       </a>
     </div>
   )
@@ -160,8 +199,8 @@ export function Compare({
 }) {
   const options = [
     ...presets.map((p) => ({ ...p, rules: { ...p.rules, seed: rules.seed } })),
-    { name: '当前 · ' + ruleName(rules, saved), rules },
-    ...(last ? [{ name: '前次 · ' + ruleName(last, saved), rules: last }] : []),
+    { name: tr('当前 · ') + ruleName(rules, saved), rules },
+    ...(last ? [{ name: tr('前次 · ') + ruleName(last, saved), rules: last }] : []),
     ...saved,
   ]
   const [a, setA] = useState(last ? presets.length + 1 : 1),
@@ -179,25 +218,31 @@ export function Compare({
   ]
   return (
     <>
-      <p className="muted">固定随机种子 {rules.seed}，两组各运行 100 轮。变化以百分点（pp）表示。</p>
+      <p className="muted">
+        {tr('固定随机种子 ')}
+        {rules.seed}
+        {tr('，两组各运行 100 轮。变化以百分点（pp）表示。')}
+      </p>
       <Experiment rules={rules} />
       <div className="compare">
         <div className="compare-selects">
           <label>
-            方案 A<Select title="方案 A" value={a} onChange={setA} labels={options.map((x) => x.name)} />
+            {tr('方案 A')}
+            <Select title={tr('方案 A')} value={a} onChange={setA} labels={options.map((x) => x.name)} />
           </label>
           <label>
-            方案 B<Select title="方案 B" value={b} onChange={setB} labels={options.map((x) => x.name)} />
+            {tr('方案 B')}
+            <Select title={tr('方案 B')} value={b} onChange={setB} labels={options.map((x) => x.name)} />
           </label>
         </div>
         <div className="compare-row">
-          <b>指标</b>
-          <b>方案 A</b>
-          <b>方案 B</b>
-          <b>变化</b>
+          <b>{tr('指标')}</b>
+          <b>{tr('方案 A')}</b>
+          <b>{tr('方案 B')}</b>
+          <b>{tr('变化')}</b>
         </div>
         <div className="compare-row">
-          <b>冠军</b>
+          <b>{tr('冠军')}</b>
           {[first, second].map((f, i) => (
             <span className="identity" key={i}>
               <Robot id={f.rows[0].id} />
@@ -206,7 +251,7 @@ export function Compare({
           ))}
           <span />
         </div>
-        {[...metrics, '贡献匹配度', '运行效率', '原创答对率'].map((m, i) => {
+        {[...metrics, tr('贡献匹配度'), tr('运行效率'), tr('原创答对率')].map((m, i) => {
           const v1 = values(first)[i],
             v2 = values(second)[i],
             delta = v2 - v1
@@ -223,18 +268,24 @@ export function Compare({
           )
         })}
         <div className="compare-row">
-          <b>每百成本答对题数</b>
+          <b>{tr('每百成本答对题数')}</b>
           <span>{first.perCost.toFixed(2)}</span>
           <span>{second.perCost.toFixed(2)}</span>
-          <span>{(second.perCost - first.perCost).toFixed(2)} 题</span>
+          <span>
+            {(second.perCost - first.perCost).toFixed(2)}
+            {tr(' 题')}
+          </span>
         </div>
         <div className="compare-row">
-          <b>验证支出</b>
+          <b>{tr('验证支出')}</b>
           <span>{first.auditSpend}</span>
           <span>{second.auditSpend}</span>
-          <span>{second.auditSpend - first.auditSpend} 点</span>
+          <span>
+            {second.auditSpend - first.auditSpend}
+            {tr(' 点')}
+          </span>
         </div>
-        <h3>各类矿工的累计奖励</h3>
+        <h3>{tr('各类矿工的累计奖励')}</h3>
         {miners.map(({ name }, i) => {
           const l = rowFor(first, i).total,
             r = rowFor(second, i).total
@@ -253,20 +304,22 @@ export function Compare({
       </div>
       {a === 1 && b === 2 && (
         <p className="note">
-          Selective 只答对 2 道简单题，已答准确率达到 100%，但覆盖率仅
-          20%。引入覆盖率和抽查后，完整作答更有优势。衡量改进时，也要关注奖励是否过于集中。
+          {tr(
+            'Selective 只答对 2 道简单题，已答准确率达到 100%，但覆盖率仅 20%。引入覆盖率和抽查后，完整作答更有优势。衡量改进时，也要关注奖励是否过于集中。',
+          )}
         </p>
       )}
       <details>
-        <summary>指标解释</summary>
+        <summary>{tr('指标解释')}</summary>
         <p className="muted">
-          原创答对率按各组人数统计全部任务，跳过和复制均不计入正确题量。每百成本答对题数按原创答对总量和推理总成本（每题成本乘以作答数）计算。奖励加权质量按奖励加权计算原创正确率。风险奖励占比为挑题、复制、随机策略的奖励份额。集中度取第一名的奖励份额。贡献匹配度为
-          100%
-          减去使奖励与原创正确题量成比例所需重新分配的份额。运行效率为按奖励加权的速度分与成本效率分均值。
+          {tr(
+            '原创答对率按各组人数统计全部任务，跳过和复制均不计入正确题量。每百成本答对题数按原创答对总量和推理总成本（每题成本乘以作答数）计算。奖励加权质量按奖励加权计算原创正确率。风险奖励占比为挑题、复制、随机策略的奖励份额。集中度取第一名的奖励份额。贡献匹配度为 100% 减去使奖励与原创正确题量成比例所需重新分配的份额。运行效率为按奖励加权的速度分与成本效率分均值。',
+          )}
         </p>
       </details>
       <button className="btn primary" onClick={() => apply({ ...options[b].rules, seed: rules.seed })}>
-        应用方案 B <ArrowRight />
+        {tr('应用方案 B ')}
+        <ArrowRight />
       </button>
     </>
   )
@@ -278,9 +331,9 @@ export function Forecast({ f }: { f: Frame }) {
       <div className="panel-head">
         <h2>
           <ShieldCheck />
-          100 轮预演
+          {tr('100 轮预演')}
         </h2>
-        <span className="muted">实时计算</span>
+        <span className="muted">{tr('实时计算')}</span>
       </div>
       <dl>
         {[f.quality, f.riskShare, f.concentration].map((v, i) => (
@@ -303,12 +356,14 @@ export function Forecast({ f }: { f: Frame }) {
         </div>
       ))}
       <p className="note">
-        当前规则下，{miners[f.rows[0].id].name} 获得最多奖励。
+        {tr('当前规则下，')}
+        {miners[f.rows[0].id].name}
+        {tr(' 获得最多奖励。')}
         {f.riskShare > 25
-          ? '风险组获得超过四分之一的积分，可以尝试提高抽查率。'
+          ? tr('风险组获得超过四分之一的积分，可以尝试提高抽查率。')
           : f.concentration > 40
-            ? '超过四成奖励集中在一类矿工，可以尝试按得分比例分配。'
-            : '可尝试增加风险策略占比，检查规则在更多异常提交下的表现。'}
+            ? tr('超过四成奖励集中在一类矿工，可以尝试按得分比例分配。')
+            : tr('可尝试增加风险策略占比，检查规则在更多异常提交下的表现。')}
       </p>
     </section>
   )
@@ -333,51 +388,77 @@ export function Debrief({
   const lead = frames.filter((f) => rowFor(f, winner.id).earned > rowFor(f, second.id).earned).length
   const advice =
     final.riskShare > 10
-      ? '试着提高覆盖率权重或抽查率，再比较风险奖励。'
+      ? tr('试着提高覆盖率权重或抽查率，再比较风险奖励。')
       : final.concentration > 40 && rules.payout !== 0
-        ? '试试按得分比例分配，观察冠军份额能否下降。'
-        : '试试改变风险群体比例，检查规则在不同人群下的表现。'
+        ? tr('试试按得分比例分配，观察冠军份额能否下降。')
+        : tr('试试改变风险群体比例，检查规则在不同人群下的表现。')
   return (
-    <section className="panel debrief" aria-label="赛后报告">
+    <section className="panel debrief" aria-label={tr('赛后报告')}>
       <h2>
-        赛后报告 · {miners[winner.id].name} {gap ? '夺冠' : '同分列首'}
+        {tr('赛后报告 · ')}
+        {miners[winner.id].name} {gap ? tr('夺冠') : tr('同分列首')}
       </h2>
       <p>
-        {frames.length} 轮中，{miners[winner.id].name} 有 {lead} 轮获得的积分高于 {miners[second.id].name}。
-        累计 {winner.total} 对 {second.total} 分，
-        {gap ? '领先 ' + gap + ' 分' : '按末轮得分、策略编号依次破同分'}。两组分别被判罚 {winner.hits} 和{' '}
-        {second.hits} 次。
+        {frames.length}
+        {tr(' 轮中，')}
+        {miners[winner.id].name}
+        {tr(' 有 ')}
+        {lead}
+        {tr(' 轮获得的积分高于 ')}
+        {miners[second.id].name}
+        {tr('。 累计 ')}
+        {winner.total}
+        {tr(' 对 ')}
+        {second.total}
+        {tr(' 分，')}
+        {gap ? tr('领先 ') + gap + tr(' 分') : tr('按末轮得分、策略编号依次破同分')}
+        {tr('。两组分别被判罚 ')}
+        {winner.hits}
+        {tr(' 和')} {second.hits}
+        {tr(' 次。')}
       </p>
       {rules.dynamic && (
         <details>
-          <summary>人口变化 · 第 1 轮 → 第 100 轮</summary>
+          <summary>{tr('人口变化 · 第 1 轮 → 第 100 轮')}</summary>
           {miners.map(({ name }, id) => (
             <p key={name}>
-              {name}　{rowFor(frames[0], id).population} → {rowFor(final, id).population} 人
+              {name}　{rowFor(frames[0], id).population} → {rowFor(final, id).population}
+              {tr(' 人')}
             </p>
           ))}
         </details>
       )}
       <p>
-        验证共消耗 {final.auditSpend} 点，累计增加 {final.auditDelay} ms 模拟延迟，误罚{' '}
-        {final.falsePenalties} 次。
+        {tr('验证共消耗 ')}
+        {final.auditSpend}
+        {tr(' 点，累计增加 ')}
+        {final.auditDelay}
+        {tr(' ms 模拟延迟，误罚')} {final.falsePenalties}
+        {tr(' 次。')}
       </p>
       <p>
-        原创答对率 {percent(final.outputRate)} · 贡献匹配度 {percent(final.alignment)} · 每百推理成本答对{' '}
-        {final.perCost.toFixed(2)} 题
+        {tr('原创答对率 ')}
+        {percent(final.outputRate)}
+        {tr(' · 贡献匹配度 ')}
+        {percent(final.alignment)}
+        {tr(' · 每百推理成本答对')} {final.perCost.toFixed(2)}
+        {tr(' 题')}
       </p>
       <p className="muted">
-        风险策略获得 {percent(final.riskShare)} 奖励，冠军占 {percent(final.concentration)}。{advice}
+        {tr('风险策略获得 ')}
+        {percent(final.riskShare)}
+        {tr(' 奖励，冠军占 ')}
+        {percent(final.concentration)}。{advice}
       </p>
       <div>
         <button className="btn small" onClick={edit}>
-          调整规则
+          {tr('调整规则')}
         </button>
         <button className="btn small" onClick={compare}>
-          比较方案
+          {tr('比较方案')}
         </button>
         <button className="btn small" onClick={replay}>
-          再来一局
+          {tr('再来一局')}
         </button>
       </div>
     </section>
@@ -405,25 +486,30 @@ function Experiment({ rules }: { rules: Rules }) {
   }, [status, rules])
   return (
     <details>
-      <summary>四组对照 · 分开看覆盖率与抽查</summary>
+      <summary>{tr('四组对照 · 分开看覆盖率与抽查')}</summary>
       <p className="muted">
-        沿用竞技场的{tasks[rules.task]}环境与分配方式。对照时停用自定义公式。覆盖率权重从 0 调至
-        35%，剩余权重给准确率。抽查率从 0 调至 50%。每场 100 轮。
+        {tr('沿用竞技场的')}
+        {tasks[rules.task]}
+        {tr(
+          '环境与分配方式。对照时停用自定义公式。覆盖率权重从 0 调至 35%，剩余权重给准确率。抽查率从 0 调至 50%。每场 100 轮。',
+        )}
       </p>
       <p role="status">
         {status === 'done'
-          ? '每组 100 场均值，括号内为风险奖励范围，种子从 ' + rules.seed + ' 递增，超过 9999 回到 1。'
+          ? tr('每组 100 场均值，括号内为风险奖励范围，种子从 ') +
+            rules.seed +
+            tr(' 递增，超过 9999 回到 1。')
           : status === 'busy'
-            ? '正在计算 400 场…'
+            ? tr('正在计算 400 场…')
             : status === 'error'
-              ? '批量计算失败，可重试。'
-              : '每组 1 场 · 种子 ' + rules.seed}
+              ? tr('批量计算失败，可重试。')
+              : tr('每组 1 场 · 种子 ') + rules.seed}
       </p>
       <div className="compare-row">
-        <b>方案</b>
-        <b>风险奖励</b>
-        <b>集中度</b>
-        <b>匹配度</b>
+        <b>{tr('方案')}</b>
+        <b>{tr('风险奖励')}</b>
+        <b>{tr('集中度')}</b>
+        <b>{tr('匹配度')}</b>
       </div>
       {results.map((x) => (
         <div className="compare-row" key={x.label}>
@@ -449,7 +535,7 @@ function Experiment({ rules }: { rules: Rules }) {
             : setStatus('busy')
         }
       >
-        {status === 'done' ? '恢复单场' : '每组运行 100 场'}
+        {status === 'done' ? tr('恢复单场') : tr('每组运行 100 场')}
       </button>
     </details>
   )

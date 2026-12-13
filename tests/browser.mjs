@@ -32,6 +32,12 @@ const go = async () => {
 }
 try {
   await go()
+  await btn('Switch to English').click()
+  await btn('Start').waitFor()
+  await btn('Next round').click()
+  await btn('切换为中文').click()
+  assert.equal(Number(await page.locator('.hud strong').innerText()), 1)
+  await page.reload()
   await screenshot('arena')
   await btn('下一轮').click()
   assert.equal(Number(await page.locator('.hud strong').innerText()), 1)
@@ -290,5 +296,34 @@ async function verify() {
   await click('应用到竞技场')
   await page.getByText(/星河实验室 · 每轮 1000 点/).waitFor()
   await noOverflow()
+  await click('Switch to English')
+  await page.getByText(/星河实验室 · Per round 1000/).waitFor()
+  await noOverflow()
+  await click('Workshop')
+  assert.equal(await page.getByLabel('Policy name').inputValue(), '星河实验室')
+  await page.getByText(/Share or import/).click()
+  assert.equal(await page.getByLabel('Current share code').inputValue(), code)
+  await noOverflow()
+  await click('Reset')
+  await click('Subnet Arena')
+  await page.reload()
+  await btn('Free play').waitFor()
+  for (const name of [
+    'Miner career',
+    'Validator shift',
+    'Daily challenge',
+    'Tutorial',
+    'Subnet owner',
+    'Free play',
+  ]) {
+    await click(name)
+    await noOverflow()
+    await screenshot('en-' + name.replaceAll(' ', '-'))
+    const text = await page.locator('main').innerText()
+    assert(!/[一-龥]/u.test(text), text)
+    await click('Subnet Arena')
+  }
+  await click('切换为中文')
+  await btn('自由模拟').waitFor()
   console.log('Passed layout, preview, controls, comparison, export, six stages, storage & presets.')
 }

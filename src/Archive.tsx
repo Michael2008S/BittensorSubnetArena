@@ -1,3 +1,4 @@
+import { tr } from './i18n.ts'
 import { useState } from 'react'
 import { simulate, standard, miners, validRules, rounds, type Frame, type Rules } from './engine'
 
@@ -61,25 +62,27 @@ export function Archive({
       const replay = simulate(rules, round)
       if (JSON.stringify(replay) !== JSON.stringify(frames)) throw Error()
       add({ ...item, result: replay[round - 1] })
-      setMessage('已核对并导入 ' + round + ' 轮记录。')
+      setMessage(tr('已核对并导入 ') + round + tr(' 轮记录。'))
     } catch {
-      setMessage('导入失败，请使用本版本导出的完整 JSON 文件（最大 2 MB）。')
+      setMessage(tr('导入失败，请使用本版本导出的完整 JSON 文件（最大 2 MB）。'))
     }
   }
   return (
     <>
       <p className="muted">
-        完成比赛自动保存，也可手动记录当前轮。保留最近 12 条，按原版本和种子重算回放。恢复后可继续模拟。
+        {tr(
+          '完成比赛自动保存，也可手动记录当前轮。保留最近 12 条，按原版本和种子重算回放。恢复后可继续模拟。',
+        )}
       </p>
       <button className="btn small" disabled={!canSave} onClick={save}>
-        记录当前轮
+        {tr('记录当前轮')}
       </button>
       <p>
         <label>
-          导入模拟数据{' '}
+          {tr('导入模拟数据')}{' '}
           <input
             style={{ maxWidth: '100%' }}
-            aria-label="导入模拟数据"
+            aria-label={tr('导入模拟数据')}
             type="file"
             accept=".json"
             onChange={(e) => {
@@ -103,18 +106,27 @@ function Entry({ item: s, restore }: { item: Snapshot; restore: (s: Snapshot, n:
   return (
     <article className="snapshot">
       <b>
-        {s.name} · {s.mode === 'preview' ? '预演' : '比赛'} {s.round} 轮
+        {s.name} · {s.mode === 'preview' ? tr('预演') : tr('比赛')} {s.round}
+        {tr(' 轮')}
       </b>
       <p className="muted">
-        {new Date(s.at).toLocaleString()} · {s.version} · 种子 {s.rules.seed}
+        {new Date(s.at).toLocaleString()} · {s.version}
+        {tr(' · 种子 ')}
+        {s.rules.seed}
       </p>
       <p>
-        {miners[winner.id].name} 领跑 · {winner.total} 分 · 原创答对率 {s.result.outputRate.toFixed(1)}%
+        {miners[winner.id].name}
+        {tr(' 领跑 · ')}
+        {winner.total}
+        {tr(' 分 · 原创答对率 ')}
+        {s.result.outputRate.toFixed(1)}%
       </p>
       <label>
-        回放至第 {n} 轮{' '}
+        {tr('回放至第 ')}
+        {n}
+        {tr(' 轮')}{' '}
         <input
-          aria-label="回放轮次"
+          aria-label={tr('回放轮次')}
           type="range"
           min={1}
           max={s.round}
@@ -123,7 +135,7 @@ function Entry({ item: s, restore }: { item: Snapshot; restore: (s: Snapshot, n:
         />
       </label>
       <button className="btn small" onClick={() => restore(s, n)}>
-        恢复记录
+        {tr('恢复记录')}
       </button>
     </article>
   )

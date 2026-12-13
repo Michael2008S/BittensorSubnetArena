@@ -1,3 +1,5 @@
+import { localizedList } from './i18n.ts'
+import { tr } from './i18n.ts'
 import { validFormula } from './formula.ts'
 import { assess } from './scoring.ts'
 import { apportion, distribute } from './rewards.ts'
@@ -5,9 +7,9 @@ export { eligible } from './rewards.ts'
 import { verifyRound } from './verification.ts'
 import { miners } from './miners.ts'
 export { miners } from './miners.ts'
-export const factors = ['准确率', '响应速度', '成本效率', '覆盖率']
-export const payoutNames = ['按得分比例', '高分优先', '赢家通吃'] as const
-export const tasks = ['知识问答', '实时推理', '批量分类'] as const
+export const factors = localizedList(() => [tr('准确率'), tr('响应速度'), tr('成本效率'), tr('覆盖率')])
+export const payoutNames = localizedList(() => [tr('按得分比例'), tr('高分优先'), tr('赢家通吃')])
+export const tasks = localizedList(() => [tr('知识问答'), tr('实时推理'), tr('批量分类')])
 export interface Rules {
   formula?: string
   subnet?: string
@@ -46,13 +48,13 @@ export const standard: Rules = {
   seed: 42,
   task: 0,
 }
-export const presets = [
-  { name: '均衡激励', rules: standard },
-  { name: '仅看准确率', rules: { ...standard, weights: [100, 0, 0, 0], audit: 0 } },
-  { name: '覆盖率与隐藏测试', rules: { ...standard, weights: [65, 0, 0, 35], audit: 50 } },
-  { name: '速度优先', rules: { ...standard, weights: [25, 55, 10, 10] } },
-  { name: '成本优先', rules: { ...standard, weights: [25, 10, 55, 10] } },
-]
+export const presets = localizedList(() => [
+  { name: tr('均衡激励'), rules: standard },
+  { name: tr('仅看准确率'), rules: { ...standard, weights: [100, 0, 0, 0], audit: 0 } },
+  { name: tr('覆盖率与隐藏测试'), rules: { ...standard, weights: [65, 0, 0, 35], audit: 50 } },
+  { name: tr('速度优先'), rules: { ...standard, weights: [25, 55, 10, 10] } },
+  { name: tr('成本优先'), rules: { ...standard, weights: [25, 10, 55, 10] } },
+])
 export const rounds = 100
 export const pool = 100
 export type Scheme = { name: string; rules: Rules }
@@ -62,7 +64,7 @@ export function sameRules(a: Rules, b: Rules) {
   )
 }
 export function ruleName(rules: Rules, saved: Scheme[]) {
-  return [...presets, ...saved].find((s) => sameRules(s.rules, rules))?.name ?? '自定义规则'
+  return [...presets, ...saved].find((s) => sameRules(s.rules, rules))?.name ?? tr('自定义规则')
 }
 export function validRules(r: Rules) {
   return (
@@ -255,7 +257,7 @@ export function evaluateChallenge({ weights, payout, audit }: Rules) {
 }
 
 export function factorialExperiment(environment: Rules, count: 1 | 100) {
-  return ['仅准确率', '加覆盖率', '加抽查', '两者同时'].map((label, index) => {
+  return [tr('仅准确率'), tr('加覆盖率'), tr('加抽查'), tr('两者同时')].map((label, index) => {
     const rules = {
       ...environment,
       formula: '',
