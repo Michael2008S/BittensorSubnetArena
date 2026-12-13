@@ -1,7 +1,8 @@
+import { assess } from './scoring.ts'
 import { apportion, distribute } from './rewards.ts'
 export { eligible } from './rewards.ts'
 import { verifyRound } from './verification.ts'
-import { miners, perform } from './miners.ts'
+import { miners } from './miners.ts'
 export { miners } from './miners.ts'
 export const factors = ['准确率', '响应速度', '成本效率', '覆盖率']
 export const payoutNames = ['按得分比例', '高分优先', '赢家通吃'] as const
@@ -142,18 +143,6 @@ export interface Frame {
   efficiency: number
   alignment: number
 }
-function assess(r: Rules, round: number, id: number, hit: boolean, player?: Player) {
-  const { answered, correct, accuracy, coverage, ms, cost } = perform(r.seed, round, id, player)
-  const speed = Math.max(0, 100 - ms / (r.task === 1 ? 5 : 10))
-  const saving = Math.max(0, 100 - cost * (r.task === 2 ? 1.8 : 1))
-  const factors = [accuracy, speed, saving, coverage]
-  const raw = r.weights.reduce((s, w, k) => s + w * factors[k], 0) / 100
-  // The hidden probe is a fresh, mandatory task with a known answer.
-  const score = raw * (hit ? 0.1 : 1)
-  const quality = id === 4 ? 0 : correct * 10
-  return { id, answered, correct, accuracy, coverage, speed, saving, ms, cost, score, hit, quality }
-}
-
 export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
   const reward = r.reward ?? pool
   const ids = miners.map((_, i) => i)
