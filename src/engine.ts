@@ -52,6 +52,8 @@ export const factors = ['准确率', '响应速度', '成本效率', '覆盖率'
 export const payoutNames = ['按得分比例', '高分优先', '赢家通吃'] as const
 export const tasks = ['知识问答', '实时推理', '批量分类'] as const
 export interface Rules {
+  subnet?: string
+  emblem?: number
   weights: number[]
   requireAll?: boolean
   maxDelay?: number
@@ -68,6 +70,8 @@ export interface Rules {
   task: number
 }
 export const standard: Rules = {
+  subnet: '',
+  emblem: 0,
   weights: [50, 20, 10, 20],
   requireAll: false,
   maxDelay: 1000,
@@ -104,6 +108,8 @@ export function ruleName(rules: Rules, saved: Scheme[]) {
 export function validRules(r: Rules) {
   return (
     !!r &&
+    (r.subnet === undefined || (typeof r.subnet === 'string' && r.subnet.length <= 20)) &&
+    (r.emblem === undefined || (Number.isInteger(r.emblem) && r.emblem >= 0 && r.emblem < miners.length)) &&
     (r.requireAll === undefined || typeof r.requireAll === 'boolean') &&
     (r.maxDelay === undefined ||
       (Number.isInteger(r.maxDelay) && r.maxDelay >= 100 && r.maxDelay <= 1000)) &&

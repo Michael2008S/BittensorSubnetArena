@@ -24,7 +24,7 @@ import '@fontsource/jersey-10/latin.css'
 import '@fontsource-variable/space-grotesk'
 import './style.css'
 import { Board, Events, Playback, Rankings } from './Arena'
-import { Advanced, Coin, Config, Modal } from './common'
+import { Robot, Advanced, Coin, Config, Modal } from './common'
 import { Debrief, Compare, Details, Forecast, Guide } from './Reports'
 import { Learn, initialGame, type Game } from './Learn'
 import {
@@ -113,7 +113,7 @@ function Workshop({
   challenge: boolean
 }) {
   const [rules, setRules] = useState(start)
-  const [name, setName] = useState('')
+  const name = rules.subnet ?? ''
   const [message, setMessage] = useState('')
   const change = (r: Rules) => {
     setRules(r)
@@ -124,8 +124,9 @@ function Workshop({
     if (!key) return setMessage('请先输入机制名称。')
     if ([...saved, ...presets].some((x) => x.name === key) || key === '自定义规则')
       return setMessage('名称已存在，请换一个名称。')
-    save({ name: key, rules })
-    setName('')
+    const named = { ...rules, subnet: key }
+    setRules(named)
+    save({ name: key, rules: named })
     setMessage('已保存「' + key + '」，可在竞技场的激励预设中选择。')
   }
   const final = useMemo(() => simulate(rules).at(-1)!, [rules])
@@ -173,14 +174,28 @@ function Workshop({
         </section>
         <Forecast f={final} />
       </div>
+      <div className="emblems">
+        <b>子网图标</b>
+        {miners.map((m, i) => (
+          <button
+            key={i}
+            className="icon"
+            aria-label={'选择图标 ' + m.name}
+            aria-pressed={(rules.emblem ?? 0) === i}
+            onClick={() => change({ ...rules, emblem: i })}
+          >
+            <Robot id={i} />
+          </button>
+        ))}
+      </div>
       <div className="panel save">
         <input
           type="text"
-          placeholder="为这套机制命名"
+          placeholder="子网名称（最多 20 字）"
           aria-label="机制名称"
           maxLength={20}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => change({ ...rules, subnet: e.target.value })}
         />
         <button className="btn" onClick={store} disabled={!validRules(rules)}>
           <Save />
@@ -436,6 +451,11 @@ function App() {
         {noStorage && <p className="note">当前浏览器无法写入本地存储，刷新后进度可能丢失。</p>}
         {page === 1 && (
           <div className="archive-bar">
+            {rules.subnet && (
+              <b className="subnet-title">
+                <Robot id={rules.emblem ?? 0} /> {rules.subnet} · 每轮 {rules.reward ?? 100} 点
+              </b>
+            )}
             <button className="link" onClick={() => go(4)}>
               验证者值班
             </button>

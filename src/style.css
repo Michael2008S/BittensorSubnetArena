@@ -2429,3 +2429,21 @@ details p {
 .contest .score-card {
   grid-template-columns: minmax(0, 1fr);
 }
+.emblems,
+.subnet-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.emblems {
+  margin: 20px 0 10px;
+}
+.emblems button[aria-pressed='true'] {
+  background: var(--gold);
+  border: var(--stroke);
+}
+.subnet-title {
+  margin-right: auto;
+}
