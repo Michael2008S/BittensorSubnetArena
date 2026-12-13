@@ -24,3 +24,19 @@ test('reviewer has two checks, pays for evidence and can distinguish missed risk
     assert.throws(() => grade(day, [0, 1, 2], []))
   }
 })
+import { milestones } from '../src/career.ts'
+test('career badges are unique, cumulative and survive a new season', () => {
+  const first = milestones(settle(Array(12).fill({ ...base, gpu: true, research: true })))
+  assert(first.badges.includes(1) && first.badges.includes(3))
+  const second = milestones(
+    settle([
+      { ...base, research: true },
+      { ...base, research: true },
+      { ...base, model: 1 },
+      { ...base, model: 2 },
+    ]),
+    first,
+  )
+  assert.deepEqual(second.badges, [0, 1, 2, 3, 4])
+  assert.deepEqual(milestones([], second), second)
+})

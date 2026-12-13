@@ -60,3 +60,28 @@ export function settle(history: Plan[]) {
     return { ...q, revenue, net, balance, ranks, plan }
   })
 }
+
+export const achievements = [
+  ['首次盈利', '单期净收益大于零'],
+  ['连续夺冠', '连续两期全部批次排名第一'],
+  ['精打细算', '单期推理与维护合计不超过 20 点且盈利'],
+  ['完赛', '完成一个 12 期赛季'],
+  ['模型收藏家', '部署全部三款模型'],
+]
+export type Progress = { seen: number[]; badges: number[]; seasons: number[] }
+export function milestones(
+  ledger: ReturnType<typeof settle>,
+  prior: Progress = { seen: [], badges: [], seasons: [] },
+): Progress {
+  const seen = [...new Set([...prior.seen, ...ledger.map((x) => x.plan.model)])]
+  const win = ledger.map((x) => x.ranks.every((r) => r === 1))
+  const conditions = [
+    ledger.some((x) => x.net > 0),
+    win.some((v, i) => v && win[i - 1]),
+    ledger.some((x) => x.inference + x.maintenance <= 20 && x.net > 0),
+    ledger.length === seasonLength,
+    seen.length === models.length,
+  ]
+  const badges = conditions.flatMap((ok, i) => (ok || prior.badges.includes(i) ? [i] : []))
+  return { seen, badges, seasons: prior.seasons }
+}
