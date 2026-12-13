@@ -1,3 +1,5 @@
+import { apportion, distribute } from './rewards.ts'
+export { eligible } from './rewards.ts'
 import { draw } from './draw.ts'
 import { verifyRound } from './verification.ts'
 export const miners = [
@@ -141,16 +143,6 @@ export function validRules(r: Rules) {
   )
 }
 
-// Largest remainders keep the slider total and the integer reward pool exact.
-function apportion(values: number[], total: number) {
-  const sum = values.reduce((s, x) => s + x, 0)
-  const raw = values.map((x) => (sum ? (x * total) / sum : total / values.length))
-  const out = raw.map(Math.floor)
-  const left = total - out.reduce((s, x) => s + x, 0)
-  const order = raw.map((x, i) => ({ i, rem: x - out[i] })).sort((a, b) => b.rem - a.rem)
-  for (let j = 0; j < left; j++) out[order[j].i]++
-  return out
-}
 export function adjust(weights: number[], index: number, value: number) {
   const rest = apportion(
     weights.filter((_, i) => i !== index),
@@ -235,10 +227,6 @@ function assess(r: Rules, round: number, id: number, hit: boolean, player?: Play
   return { id, answered, correct, accuracy, coverage, speed, saving, ms, cost, score, hit, quality }
 }
 
-export function eligible(r: Rules, row: { answered: number; ms: number }) {
-  return (!r.requireAll || row.answered === 10) && row.ms <= (r.maxDelay ?? 1000)
-}
-
 export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
   const reward = r.reward ?? pool
   const ids = miners.map((_, i) => i)
@@ -264,18 +252,7 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
     auditDelay += checks.delay
     falsePenalties += [...checks.penalties].filter((i) => i < 3 || i === 6).length
     const rows = ids.map((i) => assess(r, round, i, checks.penalties.has(i), i === 6 ? player : undefined))
-    const qualified = rows.filter((row) => eligible(r, row))
-    const best = Math.max(...qualified.map((row) => row.score))
-    const shares = rows.map(({ score, id }) => {
-      if (!eligible(r, rows[id])) return 0
-      const size = population[id]
-      const value = r.payout === 2 ? Number(score === best) : r.payout === 1 ? score ** 4 : score
-      return value * size
-    })
-    const rewards = apportion(
-      shares.some(Boolean) ? shares : rows.map((row) => (eligible(r, row) ? population[row.id] : 0)),
-      reward,
-    )
+    const rewards = distribute(r, rows, population, reward)
     const result = rows
       .map((row) => {
         const { id, hit } = row
