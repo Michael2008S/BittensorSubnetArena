@@ -2640,3 +2640,49 @@ details p {
   grid-template-columns: minmax(0, 1fr) 46px 62px;
   gap: 8px;
 }
+.rig {
+  background: #202339;
+  color: var(--gold);
+  padding: 12px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.rig .robot {
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+}
+.upgrade-0 {
+  --glow: #e9beff;
+}
+.upgrade-1 {
+  --glow: #ffeb54;
+}
+.upgrade-2 {
+  --glow: #7affde;
+}
+.upgrade-ring {
+  position: absolute;
+  inset: 0 12% 20%;
+  border: 3px dashed var(--glow);
+  border-radius: 50%;
+  box-shadow: 0 0 16px var(--glow);
+  animation: orbit 8s linear infinite;
+}
+.upgrade-0 .sprite {
+  filter: hue-rotate(75deg);
+}
+.upgrade-1 .sprite {
+  filter: hue-rotate(180deg);
+}
+.upgrade-2 .sprite {
+  filter: hue-rotate(290deg);
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}

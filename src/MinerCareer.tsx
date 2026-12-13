@@ -85,6 +85,12 @@ export function Career() {
               <h2>
                 <Robot id={plan.model} /> 第 {history.length + 1} 期 · {tasks[q.rules.task]}
               </h2>
+              <div className="rig" aria-label="设备预览">
+                <Robot id={plan.model} />
+                {plan.parallel && <Robot id={plan.model} />}
+                {plan.gpu && <b>⚡ GPU</b>}
+                {plan.research && <b>量化</b>}
+              </div>
               <p>准确率 / 速度 / 成本 / 覆盖率权重　{q.rules.weights.join(' / ')}</p>
               <Select
                 title="经营模型"

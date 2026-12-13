@@ -97,10 +97,11 @@ export function Learn({
       <div className="learn-grid">
         <section className="panel lab">
           <div className="scene" style={{ backgroundImage: 'url(' + landscape + ')' }}>
-            <div className="unit">
+            <div className={'unit upgrade-' + g.upgrade}>
               <img className="island" src={islands[6]} alt="" />
               <img className="sprite" src={robots[6]} alt="" />
-              <span className="nameplate">You</span>
+              {g.upgrade >= 0 && <span className="upgrade-ring" aria-hidden="true" />}
+              <span className="nameplate">{g.upgrade >= 0 ? upgrades[g.upgrade] + ' +1' : 'You'}</span>
             </div>
           </div>
           <div className="panel-head">
