@@ -130,6 +130,10 @@ export function Board({ rules, frames, round, miner, guide, controls }: BoardPro
   const points = compact ? mobilePositions : positions
   const frame = frames[round - 1]
   const playing = controls.running
+  let leadRounds = 0
+  if (controls.started && frame) {
+    for (let i = round - 1; i >= 0 && frames[i].rows[0].id === frame.rows[0].id; i--) leadRounds++
+  }
   const audit =
     controls.started && frame
       ? verifyRound(
@@ -172,9 +176,21 @@ export function Board({ rules, frames, round, miner, guide, controls }: BoardPro
         >
           {expanded ? <Minimize /> : <Maximize />}
         </button>
+        {leadRounds >= 2 && !controls.finished && (
+          <span className="lead-run">
+            {miners[frame.rows[0].id].name}
+            <br />
+            连续领跑 {leadRounds} 轮
+          </span>
+        )}
         {controls.finished && (
           <div className="winner" role="status">
-            <img src={trophy} alt="" /> {miners[frame.rows[0].id].name} 获胜 · {frame.rows[0].total} 分
+            <img src={trophy} alt="" />
+            <b>
+              {miners[frame.rows[0].id].name}
+              <br />
+              {frame.rows[0].total} 分
+            </b>
           </div>
         )}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="paths" aria-hidden="true">
@@ -393,7 +409,7 @@ export function Rankings({
               <Robot id={i} />
               <b>{m.name}</b>
               {row?.move ? (
-                <small className={'movement ' + (row.move > 0 ? 'good' : 'bad')}>
+                <small key={frame?.round} className={'movement ' + (row.move > 0 ? 'good' : 'bad')}>
                   {row.move > 0 ? '▲' : '▼'}
                   {Math.abs(row.move)}
                 </small>

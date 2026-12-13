@@ -2550,3 +2550,68 @@ details p {
   font-size: 12px;
   padding: 8px 10px 0;
 }
+.lead-run,
+.scene .winner {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  line-height: 1.25;
+  pointer-events: none;
+}
+.lead-run {
+  background: #232744;
+  border: 2px solid #ffe276;
+  color: #ffeb90;
+  font-size: clamp(10px, 1.65cqw, 16px);
+  font-weight: 700;
+  border-radius: 7px;
+  padding: 4px 8px;
+}
+.scene .winner {
+  animation: podium 0.52s ease-out both;
+}
+.winner img {
+  animation: cup 0.72s steps(5) 2;
+}
+.movement.good {
+  animation: rankup 0.32s ease-out;
+}
+.movement.bad {
+  animation: rankup 0.32s ease-out reverse;
+}
+@keyframes rankup {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: translateY(-1px);
+  }
+}
+@keyframes podium {
+  from {
+    transform: translate(-50%, -20%) scale(0.65);
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.13);
+  }
+}
+@keyframes cup {
+  50% {
+    transform: rotate(-14deg) translateY(-4px);
+  }
+}
+@container (max-width:450px) {
+  .scene .winner,
+  .lead-run {
+    top: 29%;
+    font-size: 10px;
+    padding: 3px 4px;
+    gap: 3px;
+  }
+  .winner img {
+    width: 12px;
+  }
+}
