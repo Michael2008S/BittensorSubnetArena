@@ -142,7 +142,9 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
       ? verifyRound(
           rules,
           round,
-          miners.map((_, i) => i),
+          miners
+            .map((_, i) => i)
+            .filter((i) => frame.rows.some((row) => row.id === i && row.population > 0)),
         )
       : null
   return (
@@ -277,6 +279,7 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
           return (
             <button
               className={'unit m' + i + (row?.hit ? ' penalized' : '')}
+              data-retired={row?.population === 0}
               title={description}
               aria-description={description}
               key={m.name}
@@ -299,15 +302,19 @@ export function Board({ mobile, rules, frames, round, miner, guide, controls }: 
               {checked && <span className="scan" key={'scan' + round} aria-hidden="true" />}
               <span className="nameplate">
                 {m.name}
-                {row && (
-                  <span className="answers" aria-hidden="true">
-                    {Array.from({ length: 10 }, (_, k) => (
-                      <i
-                        key={k}
-                        className={k < row.correct ? 'correct' : k < row.answered ? 'incorrect' : ''}
-                      />
-                    ))}
-                  </span>
+                {row?.population === 0 ? (
+                  <span className="audit-count">{locale === 'en' ? 'Exited' : '已退出'}</span>
+                ) : (
+                  row && (
+                    <span className="answers" aria-hidden="true">
+                      {Array.from({ length: 10 }, (_, k) => (
+                        <i
+                          key={k}
+                          className={k < row.correct ? 'correct' : k < row.answered ? 'incorrect' : ''}
+                        />
+                      ))}
+                    </span>
+                  )
                 )}
               </span>
               {row && !controls.finished && (row.earned > 0 || row.hit) && (

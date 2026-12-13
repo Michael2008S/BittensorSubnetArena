@@ -2891,3 +2891,16 @@ html[lang='en'] .compare-row > * {
     font-size: 12px;
   }
 }
+.unit[data-retired='true'] .sprite {
+  filter: grayscale(1);
+  opacity: 0.55;
+  animation: none;
+}
+.strategy-log article {
+  padding: 12px 0;
+  border-top: 1px solid #c2d7cc;
+}
+.strategy-log article p {
+  margin: 0;
+  font-size: 14px;
+}

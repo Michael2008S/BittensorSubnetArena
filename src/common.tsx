@@ -1,4 +1,4 @@
-import { tr } from './i18n.ts'
+import { locale, tr } from './i18n.ts'
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import {
   ChevronDown,
@@ -343,11 +343,18 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
         {tr('策略人口')}
         <Select
           title={tr('策略人口')}
-          labels={[tr('固定人口'), tr('动态迁移')]}
-          value={Number(r.dynamic ?? false)}
-          onChange={(v) => change({ ...r, dynamic: Boolean(v) })}
+          labels={[tr('固定人口'), tr('动态迁移'), locale === 'en' ? 'Strategy evolution' : '策略进化']}
+          value={r.evolve ? 2 : Number(r.dynamic ?? false)}
+          onChange={(v) => change({ ...r, dynamic: Boolean(v), evolve: v === 2 })}
         />
-        {r.dynamic && (
+        {r.evolve && (
+          <small>
+            {locale === 'en'
+              ? 'Every ten rounds, miners compare per-capita rewards less inference costs on past tasks. Below-average groups move 10% to the leader. Three periods below 10% of average reward trigger exit. Strict admission keeps one Fast miner available.'
+              : '每 10 轮重算过去任务的净收益，选择算力、轻量模型或完整作答。人均奖励低于平均的组有 10% 转向最高组。连续三期低于均值一成则退出。严格准入下 Fast 至少保留一人。'}
+          </small>
+        )}
+        {r.dynamic && !r.evolve && (
           <small>
             {tr(
               '每 10 轮，人均奖励低于平均的策略有 10% 矿工转向人均奖励最高的策略，向上取整，每组至少留 1 人。风险占比只决定初始人数。',

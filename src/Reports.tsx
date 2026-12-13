@@ -21,6 +21,14 @@ import {
   tasks,
 } from './engine'
 
+function strategyLabel(row: Frame['rows'][number]) {
+  if (!row.population) return locale === 'en' ? 'Exited' : '已退出'
+  const labels =
+    locale === 'en'
+      ? { base: 'Baseline', gpu: 'GPU boost', compact: 'Compact model', complete: 'All tasks' }
+      : { base: '初始策略', gpu: '算力升级', compact: '轻量模型', complete: '完整作答' }
+  return labels[row.strategy ?? 'base']
+}
 export function Details({ frame, id, rules }: { frame?: Frame; id: number; rules: Rules }) {
   const m = miners[id],
     row = frame && rowFor(frame, id)
@@ -30,10 +38,17 @@ export function Details({ frame, id, rules }: { frame?: Frame; id: number; rules
         <Robot id={id} />
         <div>
           <h3>{m.label}</h3>
-          <p>{m.info}</p>
+          <p>{rules.evolve && row ? strategyLabel(row) : m.info}</p>
         </div>
       </div>
-      {row && frame ? (
+      {row?.population === 0 ? (
+        <p className="note">
+          {locale === 'en'
+            ? 'This group has exited. Prior rewards remain in the standings.'
+            : '该组已退出，排行榜保留历史所得。'}{' '}
+          {row.total} {tr(' 分')}
+        </p>
+      ) : row && frame ? (
         <>
           <h3>
             {locale === 'en' ? 'Round ' : tr('第 ')}
@@ -428,6 +443,33 @@ export function Debrief({
           {tr(' 和')} {second.hits}
           {tr(' 次。')}
         </p>
+      )}
+      {rules.evolve && (
+        <details className="strategy-log">
+          <summary>{locale === 'en' ? 'Strategy changes every 10 rounds' : '每十轮策略变化'}</summary>
+          <p className="muted">
+            {locale === 'en'
+              ? 'Each group compares prior payouts per miner minus task cost divided by 10,000. Risk metrics and audits follow the original group, including Selective after it attempts all tasks.'
+              : '以过去十轮人均奖励减去作答成本除以 10,000 作为选择依据。风险占比和抽查按初始分组统计，包括改为完整作答后的 Selective。'}
+          </p>
+          {frames
+            .filter((f) => f.round % 10 === 1)
+            .map((f) => (
+              <article key={f.round}>
+                <b>
+                  R{f.round}–{f.round + 9}
+                </b>
+                <p>
+                  {miners
+                    .map((m, id) => {
+                      const row = rowFor(f, id)
+                      return m.name + ' · ' + strategyLabel(row) + ' (' + row.population + ')'
+                    })
+                    .join('　')}
+                </p>
+              </article>
+            ))}
+        </details>
       )}
       {rules.dynamic && (
         <details>
