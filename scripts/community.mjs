@@ -1,3 +1,4 @@
+import { capture } from '../src/chain.ts'
 import { createServer } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomBytes } from 'node:crypto'
@@ -43,6 +44,7 @@ export function community(filename) {
     '<head>',
     '<head><meta name="arena-community" content="1">',
   )
+  const inFlight = new Map()
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -53,6 +55,33 @@ export function community(filename) {
       if (req.method === 'GET' && path === '/') {
         res.setHeader('Content-Type', 'text/html; charset=utf-8')
         return res.end(game)
+      }
+      if (req.method === 'GET' && path === '/api/observe') {
+        const query = new URL(req.url, 'http://localhost').searchParams
+        const network = query.get('network')
+        const netuid = Number(query.get('netuid'))
+        const height = query.get('height') ? Number(query.get('height')) : undefined
+        requireInput(
+          ['finney', 'test'].includes(network) &&
+            Number.isInteger(netuid) &&
+            netuid >= 1 &&
+            netuid <= 65535,
+        )
+        requireInput(height === undefined || (Number.isSafeInteger(height) && height > 0))
+        const key = [network, netuid, height].join('/')
+        if (!inFlight.has(key)) {
+          requireInput(inFlight.size < 4, 429)
+          inFlight.set(
+            key,
+            capture(network, netuid, height).finally(() => inFlight.delete(key)),
+          )
+        }
+        try {
+          return reply(await inFlight.get(key))
+        } catch {
+          res.statusCode = 502
+          return reply({ error: 'RPC unavailable' })
+        }
       }
       const session = hash(req.headers.cookie?.match(/(?:^|; *)arena_sid=([a-f0-9]{64})(?:;|$)/)?.[1] ?? '')
       const user = db
