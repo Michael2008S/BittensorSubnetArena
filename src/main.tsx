@@ -1,3 +1,4 @@
+import { Archive, version, validSnapshot, type Snapshot } from './Archive'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -44,11 +45,26 @@ const currentPage = () => {
   return i < 0 ? 1 : i
 }
 type Popup =
-  'guide' | 'advanced' | 'log' | 'compare' | 'wallet' | 'reset' | 'delete' | 'win' | number | null
+  | 'archive'
+  | 'guide'
+  | 'advanced'
+  | 'log'
+  | 'compare'
+  | 'wallet'
+  | 'reset'
+  | 'delete'
+  | 'win'
+  | number
+  | null
 const storageKey = 'subnet-arena-v1'
 
 function load() {
-  const defaults = { game: initialGame, saved: [] as Scheme[], history: [] as Rules[] }
+  const defaults = {
+    snapshots: [] as Snapshot[],
+    game: initialGame,
+    saved: [] as Scheme[],
+    history: [] as Rules[],
+  }
   try {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as typeof defaults
     if (!data) return defaults
@@ -65,6 +81,7 @@ function load() {
     )
       return defaults
     return {
+      snapshots: Array.isArray(data.snapshots) ? data.snapshots.filter(validSnapshot).slice(0, 12) : [],
       game: { ...g, subnet: [0, 1, 2].includes(g.subnet) ? g.subnet : 0 },
       saved: data.saved.filter((s) => s && typeof s.name === 'string' && validRules(s.rules)),
       history: Array.isArray(data.history) ? data.history.filter(validRules).slice(0, 2) : [],
@@ -197,6 +214,8 @@ function App() {
   const [page, setPage] = useState(currentPage)
   const [game, setGame] = useState<Game>(initial.game)
   const [saved, setSaved] = useState(initial.saved)
+  const [snapshots, setSnapshots] = useState(initial.snapshots)
+  const restoring = useRef(false)
   const [recent, setRecent] = useState(initial.history)
   const [noStorage, setNoStorage] = useState(false)
   const [rules, setRules] = useState<Rules>(standard)
@@ -231,11 +250,11 @@ function App() {
   }
   useEffect(() => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ game, saved, history: recent }))
+      localStorage.setItem(storageKey, JSON.stringify({ game, saved, history: recent, snapshots }))
     } catch {
       setNoStorage(true)
     }
-  }, [game, saved, recent])
+  }, [game, saved, recent, snapshots])
   useEffect(() => {
     const onHash = () => {
       setPage(currentPage())
@@ -255,9 +274,11 @@ function App() {
   useEffect(() => {
     if (finished) {
       run(false)
+      if (!restoring.current) record()
       setRecent((old) => [rules, ...old.filter((r) => !sameRules(r, rules))].slice(0, 2))
       tone(960)
     } else if (running && round % 10 === 0) tone(400)
+    restoring.current = false
   }, [round, finished])
   const go = (i: number) => {
     show(null)
@@ -317,9 +338,34 @@ function App() {
       run(false)
     },
   }
+  function record() {
+    if (!frame) return
+    const item: Snapshot = {
+      name: ruleName(rules, saved),
+      rules,
+      version,
+      round,
+      at: Date.now(),
+      mode: started ? 'run' : 'preview',
+      result: frame,
+    }
+    setSnapshots((old) => [item, ...old].slice(0, 12))
+  }
+  function restore(s: Snapshot, n: number) {
+    restoring.current = n === rounds && !finished
+    setRules(s.rules)
+    setRound(n)
+    start(true)
+    run(false)
+    close()
+    window.scrollTo(0, 0)
+  }
   function download() {
     const payload = {
       name: ruleName(rules, saved),
+      version,
+      round,
+      at: Date.now(),
       mode: started ? 'run' : 'preview',
       rules,
       miners: miners.map((m) => m.name),
@@ -381,6 +427,16 @@ function App() {
       </header>
       <main className="shell">
         {noStorage && <p className="note">当前浏览器无法写入本地存储，刷新后进度可能丢失。</p>}
+        {page === 1 && (
+          <div className="archive-bar">
+            <button className="link" onClick={() => modal('archive')}>
+              实验历史
+            </button>
+            <button className="link" onClick={() => modal('compare')}>
+              快速对比
+            </button>
+          </div>
+        )}
         {page === 1 && !started && round > 0 && (
           <div className="preview-bar">
             <span>
@@ -476,6 +532,11 @@ function App() {
             <Check />
             应用设置
           </button>
+        </Modal>
+      )}
+      {popup === 'archive' && (
+        <Modal title="实验历史" onClose={close}>
+          <Archive items={snapshots} save={record} restore={restore} />
         </Modal>
       )}
       {popup === 'log' && (
