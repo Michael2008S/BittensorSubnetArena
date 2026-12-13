@@ -2,6 +2,8 @@
 
 **muShenZhen Ideathon** · [Watch the pitch · 3:02](https://subnet-arena.vercel.app/subnet-arena-roadshow-demo.mp4) · [Play online](https://subnet-arena.vercel.app/) · [60-second demo](#60-second-demo) · [中文介绍](#中文介绍)
 
+[![Watch the Subnet Arena pitch · 3:02 ｜ 点击观看路演视频](docs/roadshow-cover.png)](https://subnet-arena.vercel.app/subnet-arena-roadshow-demo.mp4)
+
 Who should win a ten-question contest? One miner gets nine right. Another answers only the two easiest questions and gets both right. **If you reward accuracy alone, the second miner wins.**
 
 Subnet Arena is a browser game about incentive design in Bittensor subnets. Play as a miner, a validator or a subnet creator. Change how answers are scored, rerun the same tasks and see who gets paid. No account, wallet or GPU is required.
