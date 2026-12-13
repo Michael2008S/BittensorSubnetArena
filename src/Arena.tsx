@@ -1,3 +1,4 @@
+import { verifyRound } from './verification'
 import { useEffect, useState, type CSSProperties } from 'react'
 import {
   ChartNoAxesCombined,
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react'
 import { coin, crown, islands, landscape, robots, trophy, validator } from './art'
 import { Coin, Robot, Select } from './common'
-import { miners, rounds, type Frame } from './engine'
+import { miners, rounds, type Rules, type Frame } from './engine'
 
 const positions = [
   [28, 26],
@@ -103,13 +104,14 @@ export function Playback({ running, finished, started, speed, setSpeed, play, st
 }
 
 interface BoardProps {
+  rules: Rules
   frames: Frame[]
   round: number
   miner: (i: number) => void
   guide: () => void
   controls: Controls
 }
-export function Board({ frames, round, miner, guide, controls }: BoardProps) {
+export function Board({ rules, frames, round, miner, guide, controls }: BoardProps) {
   const [expanded, expand] = useState(false)
   const [compact, setCompact] = useState(window.innerWidth < 620)
   useEffect(() => {
@@ -128,6 +130,14 @@ export function Board({ frames, round, miner, guide, controls }: BoardProps) {
   const points = compact ? mobilePositions : positions
   const frame = frames[round - 1]
   const playing = controls.running
+  const audit =
+    controls.started && frame
+      ? verifyRound(
+          rules,
+          round,
+          miners.map((_, i) => i),
+        )
+      : null
   return (
     <div className={'board panel' + (expanded ? ' expanded' : '')}>
       <div
@@ -227,9 +237,26 @@ export function Board({ frames, round, miner, guide, controls }: BoardProps) {
         ))}
         {miners.map((m, i) => {
           const [x, y] = points[i]
+          const row = controls.started ? frame?.rows.find((r) => r.id === i) : undefined
+          const checked = audit?.checked.has(i)
+          const description = row
+            ? m.name +
+              ' · 答对 ' +
+              row.correct +
+              '，答错 ' +
+              (row.answered - row.correct) +
+              '，跳过 ' +
+              (10 - row.answered) +
+              ' · ' +
+              (row.hit ? '已判罚' : checked ? '复核通过' : '未抽查') +
+              ' · 本轮 +' +
+              row.earned
+            : undefined
           return (
             <button
-              className={'unit m' + i}
+              className={'unit m' + i + (row?.hit ? ' penalized' : '')}
+              title={description}
+              aria-description={description}
               key={m.name}
               aria-label={'查看 ' + m.name}
               onClick={() => miner(i)}
@@ -247,10 +274,23 @@ export function Board({ frames, round, miner, guide, controls }: BoardProps) {
               )}
               <img src={islands[i]} className="island" alt="" />
               <img src={robots[i]} className="sprite" alt="" />
-              <span className="nameplate">{m.name}</span>
-              {playing && frame && frame.rows.find((row) => row.id === i)!.earned > 0 && (
-                <span className="earning" key={Math.floor(round / 4)}>
-                  +{frame.rows.find((row) => row.id === i)!.earned}
+              {checked && <span className="scan" key={'scan' + round} aria-hidden="true" />}
+              <span className="nameplate">
+                {m.name}
+                {row && (
+                  <span className="answers" aria-hidden="true">
+                    {Array.from({ length: 10 }, (_, k) => (
+                      <i
+                        key={k}
+                        className={k < row.correct ? 'correct' : k < row.answered ? 'incorrect' : ''}
+                      />
+                    ))}
+                  </span>
+                )}
+              </span>
+              {row && !controls.finished && (row.earned > 0 || row.hit) && (
+                <span className="earning" key={round}>
+                  {row.hit ? '! ' : ''}+{row.earned}
                   <img alt="" src={coin} />
                 </span>
               )}
@@ -259,7 +299,14 @@ export function Board({ frames, round, miner, guide, controls }: BoardProps) {
         })}
         <button className="unit validator" aria-label="验证者评分规则" onClick={guide}>
           <img src={validator} alt="" />
-          <span className="nameplate">Validator</span>
+          <span className="nameplate">
+            Validator
+            {audit && (
+              <span className="audit-count">
+                查 {audit.checked.size} · 罚 {audit.penalties.size}
+              </span>
+            )}
+          </span>
         </button>
       </div>
       <div className="metrics">

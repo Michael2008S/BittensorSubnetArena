@@ -505,7 +505,14 @@ function App() {
           <Career />
         ) : page === 1 ? (
           <div className="dashboard">
-            <Board frames={frames} round={round} miner={modal} guide={() => guide()} controls={controls} />
+            <Board
+              rules={rules}
+              frames={frames}
+              round={round}
+              miner={modal}
+              guide={() => guide()}
+              controls={controls}
+            />
             <Config
               rules={rules}
               saved={saved}
