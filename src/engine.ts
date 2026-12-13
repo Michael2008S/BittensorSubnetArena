@@ -53,6 +53,9 @@ export const payoutNames = ['按得分比例', '高分优先', '赢家通吃'] a
 export const tasks = ['知识问答', '实时推理', '批量分类'] as const
 export interface Rules {
   weights: number[]
+  auditBudget?: number
+  falseAlarm?: number
+  miss?: number
   audit: number
   validators: number
   risk: number
@@ -62,6 +65,9 @@ export interface Rules {
 }
 export const standard: Rules = {
   weights: [50, 20, 10, 20],
+  auditBudget: 36,
+  falseAlarm: 0,
+  miss: 0,
   audit: 30,
   validators: 3,
   risk: 50,
@@ -80,7 +86,9 @@ export const rounds = 100
 export const pool = 100
 export type Scheme = { name: string; rules: Rules }
 export function sameRules(a: Rules, b: Rules) {
-  return (Object.keys(standard) as (keyof Rules)[]).every((key) => String(a[key]) === String(b[key]))
+  return (Object.keys(standard) as (keyof Rules)[]).every(
+    (key) => String(a[key] ?? standard[key]) === String(b[key] ?? standard[key]),
+  )
 }
 export function ruleName(rules: Rules, saved: Scheme[]) {
   return [...presets, ...saved].find((s) => sameRules(s.rules, rules))?.name ?? '自定义规则'
@@ -93,6 +101,9 @@ export function validRules(r: Rules) {
     r.weights.every((v) => Number.isInteger(v) && v >= 0 && v <= 100) &&
     r.weights.reduce((s, x) => s + x, 0) === 100 &&
     [r.audit, r.validators, r.risk, r.payout, r.seed, r.task].every(Number.isInteger) &&
+    [r.auditBudget, r.falseAlarm, r.miss].every(
+      (x, i) => x === undefined || (Number.isInteger(x) && x >= 0 && x <= [126, 100, 100][i]),
+    ) &&
     r.audit >= 0 &&
     r.audit <= 100 &&
     r.validators >= 1 &&
@@ -163,6 +174,9 @@ export interface Frame {
   round: number
   rows: Row[]
   quality: number
+  auditSpend: number
+  auditDelay: number
+  falsePenalties: number
   outputRate: number
   perCost: number
   riskShare: number
@@ -170,7 +184,24 @@ export interface Frame {
   efficiency: number
   alignment: number
 }
-function assess(r: Rules, round: number, id: number, player?: Player) {
+function verifyRound(r: Rules, round: number, ids: number[]) {
+  const requests = ids
+    .flatMap((id) => Array.from({ length: r.validators }, (_, v) => ({ id, v })))
+    .filter(({ id, v }) => draw(r.seed, round, id * 200 + 30 + v) * 100 < r.audit)
+  const limit = Math.floor((r.auditBudget ?? 36) / 2)
+  if (requests.length > limit) {
+    const priority = ({ id, v }: { id: number; v: number }) => draw(r.seed, round, id * 200 + 60 + v)
+    requests.sort((a, b) => priority(a) - priority(b))
+    requests.length = limit
+  }
+  const penalties = new Set<number>()
+  for (const { id, v } of requests) {
+    const probability = id >= 3 && id <= 5 ? 100 - (r.miss ?? 0) : (r.falseAlarm ?? 0)
+    if (draw(r.seed, round, id * 200 + 90 + v) * 100 < probability) penalties.add(id)
+  }
+  return { penalties, spend: requests.length * 2, delay: requests.length * 5 }
+}
+function assess(r: Rules, round: number, id: number, hit: boolean, player?: Player) {
   const spec = player ?? miners[id]
   const rng = (k: number) => draw(r.seed, round, id * 200 + k)
   const answered = id === 3 ? 2 : 10
@@ -198,10 +229,6 @@ function assess(r: Rules, round: number, id: number, player?: Player) {
   const cost = Math.round(spec.cost * (0.9 + rng(21) * 0.2))
   const speed = Math.max(0, 100 - ms / (r.task === 1 ? 5 : 10))
   const saving = Math.max(0, 100 - cost * (r.task === 2 ? 1.8 : 1))
-  const hit =
-    id >= 3 &&
-    id <= 5 &&
-    Array.from({ length: r.validators }, (_, v) => rng(30 + v) * 100 < r.audit).some(Boolean)
   const factors = [accuracy, speed, saving, coverage]
   const raw = r.weights.reduce((s, w, k) => s + w * factors[k], 0) / 100
   // The hidden probe is a fresh, mandatory task with a known answer.
@@ -221,11 +248,18 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
     efficiency = 0
   const contribution = ids.map(() => 0)
   const population = ids.map((id) => (id === 6 ? 50 : id < 3 ? 100 - r.risk : r.risk))
+  let auditSpend = 0,
+    auditDelay = 0,
+    falsePenalties = 0
   let spend = 0
   const size = population.reduce((a, b) => a + b, 0)
   const frames: Frame[] = []
   for (let round = 1; round <= count; round++) {
-    const rows = ids.map((i) => assess(r, round, i, i === 6 ? player : undefined))
+    const checks = verifyRound(r, round, ids)
+    auditSpend += checks.spend
+    auditDelay += checks.delay
+    falsePenalties += [...checks.penalties].filter((i) => i < 3 || i === 6).length
+    const rows = ids.map((i) => assess(r, round, i, checks.penalties.has(i), i === 6 ? player : undefined))
     const best = Math.max(...rows.map((row) => row.score))
     const shares = rows.map(({ score, id }) => {
       const size = population[id]
@@ -262,6 +296,9 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
       efficiency: efficiency / budget,
       alignment,
       rows: result,
+      auditSpend,
+      auditDelay,
+      falsePenalties,
       outputRate: useful / (size * round),
       perCost: (useful * 10) / spend,
       quality: quality / budget,

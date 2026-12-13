@@ -259,6 +259,37 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
           />
         </label>
       ))}
+      <details>
+        <summary>验证预算与误差</summary>
+        <p className="muted">每次检查消耗 2 点独立预算，增加 5 ms 模拟延迟。超额时随机分配检查机会。</p>
+        {(
+          [
+            ['auditBudget', '每轮预算', 126, 36],
+            ['falseAlarm', '误判率', 100, 0],
+            ['miss', '漏判率', 100, 0],
+          ] as const
+        ).map(([key, label, max, fallback]) => (
+          <label className="field" key={key}>
+            <span>
+              {label}
+              <b>
+                {r[key] ?? fallback}
+                {key === 'auditBudget' ? ' 点' : '%'}
+              </b>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={max}
+              step={key === 'auditBudget' ? 2 : 1}
+              value={r[key] ?? fallback}
+              aria-label={label}
+              style={{ '--value': ((r[key] ?? fallback) / max) * 100 + '%' } as CSSProperties}
+              onChange={(e) => change({ ...r, [key]: +e.target.value })}
+            />
+          </label>
+        ))}
+      </details>
       <label>
         随机种子
         <span className="inline">

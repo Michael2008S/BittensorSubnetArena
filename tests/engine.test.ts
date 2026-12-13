@@ -100,7 +100,7 @@ test('audit limits, detection penalty, and nested validator draws', () => {
   const off = simulate({ ...standard, audit: 0 }),
     all = simulate({ ...standard, audit: 100 })
   const low = simulate({ ...standard, validators: 1 }),
-    high = simulate({ ...standard, validators: 9 })
+    high = simulate({ ...standard, auditBudget: 126, validators: 9 })
   for (const [i, f] of off.entries())
     for (const row of f.rows) {
       assert(!row.hit)
@@ -171,4 +171,18 @@ test('factorial experiment isolates scoring and audit effects', () => {
   assert.equal(results[0].risk, simulate(presets[1].rules).at(-1)!.riskShare)
   assert.equal(results[3].risk, simulate(presets[2].rules).at(-1)!.riskShare)
   assert(results[0].risk > results[1].risk && results[1].risk > results[2].risk)
+})
+test('audit funding caps checks and error rates affect penalties', () => {
+  const r = { ...standard, audit: 100, miss: 100, falseAlarm: 100 }
+  const zero = simulate({ ...r, auditBudget: 0 }, 1)[0]
+  assert.equal(zero.auditSpend, 0)
+  assert(zero.rows.every((row) => !row.hit))
+  const full = simulate(r, 1)[0]
+  assert.equal(full.falsePenalties, 3)
+  assert(full.rows.every((row) => row.hit === row.id < 3))
+  for (const f of simulate({ ...r, auditBudget: 7 })) {
+    assert.equal(f.auditSpend, 6 * f.round)
+    assert.equal(f.auditDelay, 15 * f.round)
+  }
+  assert(!validRules({ ...r, miss: -1 }))
 })

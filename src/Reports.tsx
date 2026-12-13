@@ -98,9 +98,9 @@ export function Guide({ rules: r }: { rules: Rules }) {
         {r.task === 2 ? '1.8' : '1'}，最低为 0。
       </p>
       <p>
-        每位验证者独立抽查。这里假设隐藏题能识别挑题、复制和随机策略，任一命中时得分仅保留 10%。当前{' '}
-        {r.validators} 位验证者各抽查 {r.audit}%，合计命中概率{' '}
-        {percent(100 * (1 - (1 - r.audit / 100) ** r.validators))}。
+        每位验证者独立抽查。任一判罚使得分仅保留 10%。每轮预算 {r.auditBudget ?? 36} 点，每次消耗 2
+        点，漏判率 {r.miss ?? 0}%，误判率 {r.falseAlarm ?? 0}%。当前 {r.validators} 位验证者各抽查 {r.audit}
+        %，预算限制前至少发起一次检查的概率 {percent(100 * (1 - (1 - r.audit / 100) ** r.validators))}。
       </p>
       <p>
         「{payoutNames[r.payout]}」{['按得分', '按得分的四次方放大差距', '只给本轮最高分的策略'][r.payout]}
@@ -218,6 +218,12 @@ export function Compare({
           <span>{second.perCost.toFixed(2)}</span>
           <span>{(second.perCost - first.perCost).toFixed(2)} 题</span>
         </div>
+        <div className="compare-row">
+          <b>验证支出</b>
+          <span>{first.auditSpend}</span>
+          <span>{second.auditSpend}</span>
+          <span>{second.auditSpend - first.auditSpend} 点</span>
+        </div>
         <h3>各类矿工的累计奖励</h3>
         {miners.map(({ name }, i) => {
           const l = rowFor(first, i).total,
@@ -331,6 +337,10 @@ export function Debrief({
         累计 {winner.total} 对 {second.total} 分，
         {gap ? '领先 ' + gap + ' 分' : '按末轮得分、策略编号依次破同分'}。两组分别被判罚 {winner.hits} 和{' '}
         {second.hits} 次。
+      </p>
+      <p>
+        验证共消耗 {final.auditSpend} 点，累计增加 {final.auditDelay} ms 模拟延迟，误罚{' '}
+        {final.falsePenalties} 次。
       </p>
       <p>
         原创答对率 {percent(final.outputRate)} · 贡献匹配度 {percent(final.alignment)} · 每百推理成本答对{' '}
