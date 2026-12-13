@@ -1,3 +1,4 @@
+import { FormulaEditor } from './FormulaEditor'
 import { SharePanel } from './SharePanel'
 import { ContestPage } from './ContestPage'
 import { Home } from './Home'
@@ -171,6 +172,11 @@ function Workshop({
               实验参数
             </h2>
           </div>
+          <FormulaEditor
+            key={rules.formula ?? ''}
+            value={rules.formula ?? ''}
+            apply={(formula) => change({ ...rules, formula })}
+          />
           <Advanced rules={rules} change={change} />
         </section>
         <Forecast f={final} />

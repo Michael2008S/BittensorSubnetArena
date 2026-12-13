@@ -61,9 +61,10 @@ export function Details({ frame, id, rules }: { frame?: Frame; id: number; rules
           <details>
             <summary>展开得分计算</summary>
             <p className="muted">
-              {[row.accuracy, row.speed, row.saving, row.coverage]
-                .map((v, i) => factors[i] + ' ' + v.toFixed(1) + ' × ' + rules.weights[i] + '%')
-                .join(' ＋ ')}{' '}
+              {rules.formula ||
+                [row.accuracy, row.speed, row.saving, row.coverage]
+                  .map((v, i) => factors[i] + ' ' + v.toFixed(1) + ' × ' + rules.weights[i] + '%')
+                  .join(' ＋ ')}{' '}
               = {(row.score * (row.hit ? 10 : 1)).toFixed(2)} 分
               {row.hit ? '，抽查扣分后为 ' + row.score.toFixed(2) + ' 分' : ''}。
             </p>
@@ -96,7 +97,8 @@ export function Guide({ rules: r }: { rules: Rules }) {
       </p>
       <h3>每轮 10 题，奖励 {r.reward ?? 100} 积分</h3>
       <p>
-        {tasks[r.task]}场景的基础分为{factors.map((f, i) => f + ' × ' + r.weights[i] + '%').join(' ＋ ')}
+        {tasks[r.task]}场景的基础分为
+        {r.formula || factors.map((f, i) => f + ' × ' + r.weights[i] + '%').join(' ＋ ')}
         。准确率按已答题计算，覆盖率按全部题计算。
       </p>
       <p>
@@ -405,8 +407,8 @@ function Experiment({ rules }: { rules: Rules }) {
     <details>
       <summary>四组对照 · 分开看覆盖率与抽查</summary>
       <p className="muted">
-        沿用竞技场的{tasks[rules.task]}环境与分配方式。覆盖率权重从 0 调至 35%，剩余权重给准确率。抽查率从 0
-        调至 50%。每场 100 轮。
+        沿用竞技场的{tasks[rules.task]}环境与分配方式。对照时停用自定义公式。覆盖率权重从 0 调至
+        35%，剩余权重给准确率。抽查率从 0 调至 50%。每场 100 轮。
       </p>
       <p role="status">
         {status === 'done'

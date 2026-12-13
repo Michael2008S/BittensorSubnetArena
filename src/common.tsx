@@ -137,6 +137,15 @@ export function Config({
         labels={[...list.map((s) => s.name), ...(idx < 0 ? [ruleName(rules, saved)] : [])]}
         onChange={(i) => change(list[i].rules)}
       />
+      {rules.formula && (
+        <p className="note formula-text">
+          公式生效中 · {rules.formula}
+          <br />
+          <button className="link" onClick={() => change({ ...rules, formula: '' })}>
+            改用权重
+          </button>
+        </p>
+      )}
       <div className="weights">
         {factors.map((label, i) => {
           const Icon = factorIcons[i]
@@ -154,6 +163,7 @@ export function Config({
                 type="range"
                 min="0"
                 max="100"
+                disabled={!!rules.formula}
                 value={rules.weights[i]}
                 aria-label={label}
                 aria-valuetext={rules.weights[i] + '%'}

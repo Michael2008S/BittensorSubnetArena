@@ -52,7 +52,7 @@ function Daily({ day, guide, saved }: Props & { day: string }) {
       <div className="build-grid">
         <Config
           rules={rules}
-          saved={saved}
+          saved={saved.filter((x) => !x.rules.formula)}
           help={() => guide({ ...env, weights: rules.weights, audit: rules.audit, payout: rules.payout })}
           change={(x) => {
             set(x)

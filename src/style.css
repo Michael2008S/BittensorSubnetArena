@@ -2615,3 +2615,23 @@ details p {
     width: 12px;
   }
 }
+.formula-editor {
+  margin: 12px 0;
+}
+.formula-editor textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  margin-top: 8px;
+  font: 14px monospace;
+}
+.formula-editor button {
+  margin: 8px 8px 0 0;
+}
+.formula-text,
+.modal-body p {
+  overflow-wrap: anywhere;
+}
+.weights:has(input:disabled) {
+  opacity: 0.6;
+}
