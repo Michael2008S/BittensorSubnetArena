@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import ExperimentWorker from './experiment.worker?worker&inline'
+import { useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight, ShieldCheck } from 'lucide-react'
 import { Coin, Robot, Select } from './common'
 import { percent, metrics } from './Arena'
@@ -11,6 +12,7 @@ import {
   type Frame,
   type Rules,
   type Scheme,
+  factorialExperiment,
   factors,
   payoutNames,
   tasks,
@@ -168,6 +170,7 @@ export function Compare({
   return (
     <>
       <p className="muted">固定随机种子 {rules.seed}，两组各运行 100 轮。变化以百分点（pp）表示。</p>
+      <Experiment rules={rules} />
       <div className="compare">
         <div className="compare-selects">
           <label>
@@ -348,5 +351,76 @@ export function Debrief({
         </button>
       </div>
     </section>
+  )
+}
+
+function Experiment({ rules }: { rules: Rules }) {
+  const [results, setResults] = useState(() => factorialExperiment(rules, 1))
+  const [status, setStatus] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
+  useEffect(() => {
+    if (status !== 'busy') return
+    let worker: Worker
+    try {
+      worker = new ExperimentWorker()
+      worker.onmessage = (e) => {
+        setResults(e.data)
+        setStatus('done')
+      }
+      worker.onerror = () => setStatus('error')
+      worker.postMessage(rules)
+    } catch {
+      setStatus('error')
+    }
+    return () => worker?.terminate()
+  }, [status, rules])
+  return (
+    <details>
+      <summary>四组对照 · 分开看覆盖率与抽查</summary>
+      <p className="muted">
+        沿用竞技场的{tasks[rules.task]}环境与分配方式。覆盖率权重从 0 调至 35%，剩余权重给准确率。抽查率从 0
+        调至 50%。每场 100 轮。
+      </p>
+      <p role="status">
+        {status === 'done'
+          ? '每组 100 场均值，括号内为风险奖励范围，种子从 ' + rules.seed + ' 递增，超过 9999 回到 1。'
+          : status === 'busy'
+            ? '正在计算 400 场…'
+            : status === 'error'
+              ? '批量计算失败，可重试。'
+              : '每组 1 场 · 种子 ' + rules.seed}
+      </p>
+      <div className="compare-row">
+        <b>方案</b>
+        <b>风险奖励</b>
+        <b>集中度</b>
+        <b>匹配度</b>
+      </div>
+      {results.map((x) => (
+        <div className="compare-row" key={x.label}>
+          <b>{x.label}</b>
+          <span>
+            {x.risk.toFixed(2)}%
+            {status === 'done' && (
+              <small style={{ display: 'block', fontSize: 11 }}>
+                ({x.min.toFixed(2)}–{x.max.toFixed(2)}%)
+              </small>
+            )}
+          </span>
+          <span>{percent(x.concentration)}</span>
+          <span>{percent(x.alignment)}</span>
+        </div>
+      ))}
+      <button
+        className="btn small"
+        disabled={status === 'busy'}
+        onClick={() =>
+          status === 'done'
+            ? (setResults(factorialExperiment(rules, 1)), setStatus('idle'))
+            : setStatus('busy')
+        }
+      >
+        {status === 'done' ? '恢复单场' : '每组运行 100 场'}
+      </button>
+    </details>
   )
 }

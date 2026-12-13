@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  factorialExperiment,
   evaluateChallenge,
   adjust,
   pool,
@@ -163,4 +164,11 @@ test('challenge holds population, seed, task and validator count constant', () =
   assert(results.every((x) => x.passed))
   assert.deepEqual(results, evaluateChallenge({ ...base, risk: 10, seed: 1, task: 2, validators: 9 }))
   assert(!evaluateChallenge({ ...base, risk: 10, audit: 0 }).every((x) => x.passed))
+})
+test('factorial experiment isolates scoring and audit effects', () => {
+  const results = factorialExperiment(standard, 1)
+  assert.equal(results.length, 4)
+  assert.equal(results[0].risk, simulate(presets[1].rules).at(-1)!.riskShare)
+  assert.equal(results[3].risk, simulate(presets[2].rules).at(-1)!.riskShare)
+  assert(results[0].risk > results[1].risk && results[1].risk > results[2].risk)
 })

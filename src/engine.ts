@@ -288,3 +288,27 @@ export function evaluateChallenge({ weights, payout, audit }: Rules) {
     }
   })
 }
+
+export function factorialExperiment(environment: Rules, count: 1 | 100) {
+  return ['仅准确率', '加覆盖率', '加抽查', '两者同时'].map((label, index) => {
+    const rules = {
+      ...environment,
+      weights: index % 2 ? [65, 0, 0, 35] : [100, 0, 0, 0],
+      audit: index >= 2 ? 50 : 0,
+    }
+    const results = Array.from({ length: count }, (_, i) =>
+      simulate({ ...rules, seed: ((rules.seed - 1 + i) % 9999) + 1 }).at(-1)!,
+    )
+    const mean = (key: 'riskShare' | 'concentration' | 'alignment') =>
+      results.reduce((sum, f) => sum + f[key], 0) / count
+    const risks = results.map((f) => f.riskShare)
+    return {
+      label,
+      risk: mean('riskShare'),
+      concentration: mean('concentration'),
+      alignment: mean('alignment'),
+      min: Math.min(...risks),
+      max: Math.max(...risks),
+    }
+  })
+}
