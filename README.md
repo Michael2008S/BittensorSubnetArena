@@ -1,6 +1,6 @@
 # Subnet Arena
 
-**muShenZhen Ideathon** · [Play online](https://subnet-arena.vercel.app/) · [60-second demo](#60-second-demo) · [中文介绍](#中文介绍)
+**muShenZhen Ideathon** · [Watch the pitch · 3:02](https://subnet-arena.vercel.app/subnet-arena-roadshow-demo.mp4) · [Play online](https://subnet-arena.vercel.app/) · [60-second demo](#60-second-demo) · [中文介绍](#中文介绍)
 
 Who should win a ten-question contest? One miner gets nine right. Another answers only the two easiest questions and gets both right. **If you reward accuracy alone, the second miner wins.**
 
@@ -90,7 +90,7 @@ Further reading in Chinese: [Scoring](docs/design.md) · [Demo script](docs/demo
 
 ## 中文介绍
 
-**muShenZhen Ideathon** · [在线试玩](https://subnet-arena.vercel.app/) · [一分钟复现实验](#一分钟复现实验) · [English](#subnet-arena)
+**muShenZhen Ideathon** · [观看路演视频 · 3:02](https://subnet-arena.vercel.app/subnet-arena-roadshow-demo.mp4) · [在线试玩](https://subnet-arena.vercel.app/) · [一分钟复现实验](#一分钟复现实验) · [English](#subnet-arena)
 
 十道题，一名矿工答对九道，另一名只挑最简单的两道，全部答对。谁该赢？**只看已答题目的准确率，只答两题的矿工就赢了。**
 
