@@ -32,6 +32,11 @@ const go = async () => {
 try {
   await go()
   await screenshot('arena')
+  await btn('下一轮').click()
+  assert.equal(Number(await page.locator('.hud strong').innerText()), 1)
+  assert.equal(await page.locator('.preview-bar').count(), 0)
+  await go()
+  await page.reload()
   if (!process.argv.includes('--quick')) await verify()
   assert.deepEqual(errors, [])
 } catch (e) {

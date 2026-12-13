@@ -299,7 +299,7 @@ function App() {
     step: () => {
       start(true)
       run(false)
-      setRound((n) => Math.min(n + 1, rounds))
+      setRound((n) => (started ? Math.min(n + 1, rounds) : 1))
     },
     reset: () => {
       start(false)
@@ -371,6 +371,16 @@ function App() {
       </header>
       <main className="shell">
         {noStorage && <p className="note">当前浏览器无法写入本地存储，刷新后进度可能丢失。</p>}
+        {page === 1 && !started && round > 0 && (
+          <div className="preview-bar">
+            <span>
+              <b>样例预演 · 第 {round} 轮</b>　播放和单步都会从第 1 轮开始。
+            </span>
+            <button className="link" onClick={() => go(0)}>
+              跟着教程玩 →
+            </button>
+          </div>
+        )}
         {page === 1 ? (
           <div className="dashboard">
             <Board frames={frames} round={round} miner={modal} guide={() => guide()} controls={controls} />

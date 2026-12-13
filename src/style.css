@@ -2257,3 +2257,15 @@ details p {
     gap: 4px;
   }
 }
+.preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff3c6;
+  padding: 10px 16px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  gap: 6px;
+  font-size: 14px;
+}
