@@ -143,6 +143,6 @@ test('payout weights do not change task production or unit costs', () => {
   assert.equal(
     f.perCost,
     (100 * f.rows.reduce((s, r) => s + (r.id === 4 ? 0 : r.correct), 0)) /
-      f.rows.reduce((s, r) => s + r.cost, 0),
+      f.rows.reduce((s, r) => s + r.cost * r.answered, 0),
   )
 })

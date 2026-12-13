@@ -242,7 +242,7 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
         if (id >= 3 && id < 6) riskReward += earned
         quality += row.quality * earned
         efficiency += ((row.speed + row.saving) * earned) / 2
-        spend += row.cost * population[id]
+        spend += row.cost * row.answered * population[id]
         contribution[id] += row.quality * population[id]
         return { ...row, earned, total: totals[id], hits: hits[id], rank: 0, move: 0 }
       })
