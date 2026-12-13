@@ -39,3 +39,47 @@ export function scoreMechanism(env: Rules, submission: Rules) {
     spend: f.auditSpend,
   }
 }
+
+export const challenges = [
+  '知识问答 · 奖励加权质量 ≥ 75',
+  '实时响应 · 效率 ≥ 60',
+  '完整作答 · 风险奖励 ≤ 10%',
+  '有限验证 · 支出 ≤ 750 且风险奖励 ≤ 25%',
+  '高风险人口 · 风险奖励 ≤ 20%',
+  '避免垄断 · 冠军份额 ≤ 30% 且公平 ≥ 80',
+  '动态迁移 · 原创答对率 ≥ 62%',
+  '综合测试 · 三组均分 ≥ 70，单场不低于 60',
+]
+export function runStage(stage: number, submission: Rules) {
+  const cases: Partial<Rules>[][] = [
+    [{}],
+    [{ task: 1 }],
+    [{ risk: 60 }],
+    [{ auditBudget: 8 }],
+    [{ risk: 80 }],
+    [{ risk: 40 }],
+    [{ dynamic: true, risk: 50 }],
+    [
+      { task: 2, seed: 357, risk: 40, miss: 10 },
+      { task: 1, seed: 216, risk: 50, dynamic: true },
+      { task: 0, seed: 98, risk: 60, auditBudget: 16 },
+    ],
+  ]
+  if (!cases[stage]) throw Error('未知关卡')
+  const results = cases[stage].map((x) =>
+    scoreMechanism({ ...standard, seed: 581 + stage, ...x }, submission),
+  )
+  const r = results[0]
+  const mean = results.reduce((sum, x) => sum + x.score, 0) / results.length
+  const passed = [
+    r.quality >= 75,
+    r.efficiency >= 60,
+    r.risk <= 10,
+    r.spend <= 750 && r.risk <= 25,
+    r.risk <= 20,
+    r.concentration <= 30 && r.fairness >= 80,
+    r.output >= 62,
+    mean >= 70 && results.every((x) => x.score >= 60),
+  ][stage]
+  return { passed, mean, results }
+}

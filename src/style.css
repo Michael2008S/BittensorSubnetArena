@@ -2422,3 +2422,10 @@ details p {
 .contest .config > .btn {
   margin-top: 16px;
 }
+.trial {
+  margin: 10px 0;
+  font-size: 14px;
+}
+.contest .score-card {
+  grid-template-columns: minmax(0, 1fr);
+}

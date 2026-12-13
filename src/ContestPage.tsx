@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Config, Select } from './common'
-import { contestVersion, daily, scoreMechanism, todayHK } from './contest'
+import { challenges, runStage, contestVersion, daily, scoreMechanism, todayHK } from './contest'
 import { miners, payoutNames, standard, tasks, validRules, type Rules, type Scheme } from './engine'
 type Props = { saved: Scheme[]; guide: (rules: Rules) => void }
 export function ContestPage(props: Props) {
@@ -127,7 +127,87 @@ function Daily({ day, guide, saved }: Props & { day: string }) {
             只提交评分权重、抽查率和奖励分配方式。今日成绩保存在本机，版本 {contestVersion}。
           </p>
         </section>
+        <Stages rules={rules} />
       </div>
     </div>
+  )
+}
+
+function Stages({ rules }: { rules: Rules }) {
+  const key = contestVersion + '-stages'
+  const [stage, choose] = useState(0)
+  const [passed, save] = useState<number[]>(() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem(key) ?? '[]')
+      if (Array.isArray(ids)) return challenges.flatMap((_, i) => (ids.includes(i) ? [i] : []))
+    } catch {}
+    return []
+  })
+  const [error, warn] = useState(false)
+  const [report, setReport] = useState<ReturnType<typeof runStage> | null>(null)
+  useEffect(() => setReport(null), [rules, stage])
+  function attempt() {
+    const result = runStage(stage, rules)
+    setReport(result)
+    if (result.passed && !passed.includes(stage)) {
+      const next = [...passed, stage]
+      save(next)
+      try {
+        localStorage.setItem(key, JSON.stringify(next))
+      } catch {
+        warn(true)
+      }
+    }
+  }
+  return (
+    <section className="panel score-card">
+      <h2>机制训练 · {passed.length} / 8</h2>
+      <p className="muted">
+        使用上面的激励配置，独立挑战固定场景。与每日成绩分开记录。最后一关提交后揭晓三组测试条件。
+      </p>
+      <Select
+        title="机制训练关卡"
+        value={stage}
+        labels={challenges.map(
+          (c, i) => (passed.includes(i) ? '✓ ' : '') + (i + 1) + ' · ' + c.split(' · ')[0],
+        )}
+        onChange={choose}
+      />
+      <b>{challenges[stage]}</b>
+      <button className="btn small" onClick={attempt}>
+        挑战第 {stage + 1} 关
+      </button>
+      {error && <p role="alert">进度未保存。</p>}
+      {report && (
+        <article role="status">
+          <h3>
+            {report.passed ? '已过关' : '继续调整'} · 均分 {report.mean.toFixed(2)}
+          </h3>
+          {report.results.map((x) => (
+            <div className="trial" key={x.rules.seed}>
+              <b>
+                {tasks[x.rules.task]} · {x.score} 分
+              </b>
+              <p>
+                种子 {x.rules.seed} · 风险人口 {x.rules.risk}% · {x.rules.dynamic ? '动态' : '固定'} · 预算{' '}
+                {x.rules.auditBudget} · 漏判 {x.rules.miss}%
+              </p>
+              <p>
+                质量 {x.quality.toFixed(2)} · 公平 {x.fairness.toFixed(2)} · 效率 {x.efficiency.toFixed(2)}
+              </p>
+              <p>
+                风险奖励 {x.risk.toFixed(2)}% · 冠军份额 {x.concentration.toFixed(2)}% · 支出 {x.spend} ·
+                原创答对率 {x.output.toFixed(2)}%
+              </p>
+            </div>
+          ))}
+          {stage < 7 && report.passed && (
+            <button className="btn small" onClick={() => choose(stage + 1)}>
+              下一关
+            </button>
+          )}
+        </article>
+      )}
+    </section>
   )
 }
