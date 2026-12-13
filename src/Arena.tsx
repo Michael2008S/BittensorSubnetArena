@@ -1,0 +1,477 @@
+import { useEffect, useState, type CSSProperties } from 'react'
+import {
+  ChartNoAxesCombined,
+  ChevronRight,
+  Download,
+  Maximize,
+  Minimize,
+  Pause,
+  Play,
+  RotateCcw,
+  ScrollText,
+  SkipForward,
+  Swords,
+  Trophy,
+  ChevronsRight,
+  CircleHelp,
+  Gauge,
+  TriangleAlert,
+  ChartPie,
+} from 'lucide-react'
+import { coin, crown, islands, landscape, robots, trophy, validator } from './art'
+import { Coin, Robot, Select } from './common'
+import { miners, rounds, type Frame } from './engine'
+
+const positions = [
+  [28, 26],
+  [12.6, 51],
+  [28, 76],
+  [72, 26],
+  [87.4, 51],
+  [72, 76],
+]
+const mobilePositions = [
+  [24, 27],
+  [14, 52],
+  [24, 77],
+  [76, 27],
+  [86, 52],
+  [76, 77],
+]
+const metricKeys = ['quality', 'riskShare', 'concentration'] as const
+export const metrics = ['网络质量', '风险奖励占比', '奖励集中度']
+const metricIcons = [Gauge, TriangleAlert, ChartPie]
+const metricColors = ['#13af80', '#f66a50', '#8762ec']
+export function percent(value: number) {
+  return value.toFixed(1) + '%'
+}
+export function Sparkline({ values, color }: { values: number[]; color: string }) {
+  const high = Math.max(...values),
+    low = Math.min(...values)
+  const path = values
+    .map(
+      (v, i) =>
+        (values.length === 1 ? 100 : (i * 100) / (values.length - 1)) +
+        ',' +
+        (high === low ? 21 : 34 - (30 * (v - low)) / (high - low)),
+    )
+    .join(' ')
+  return (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="spark" aria-hidden="true">
+      <polygon points={'0,40 ' + path + ' 100,40'} fill={color} opacity=".12" />
+      <polyline
+        points={path}
+        stroke={color}
+        fill="none"
+        strokeWidth="2.3"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  )
+}
+
+export interface Controls {
+  running: boolean
+  finished: boolean
+  started: boolean
+  speed: number
+  setSpeed: (s: number) => void
+  play: () => void
+  step: () => void
+  reset: () => void
+}
+export function Playback({ running, finished, started, speed, setSpeed, play, step, reset }: Controls) {
+  return (
+    <div className="playback">
+      <button className="btn primary play" onClick={play}>
+        {running ? <Pause fill="currentColor" /> : finished ? <RotateCcw /> : <Play fill="currentColor" />}
+        {running ? '暂停模拟' : finished ? '重新模拟' : started ? '继续模拟' : '开始模拟'}
+      </button>
+      <button
+        className="btn square"
+        title={finished ? '回到起点' : '下一轮'}
+        aria-label={finished ? '回到起点' : '下一轮'}
+        onClick={finished ? reset : step}
+        disabled={running}
+      >
+        {finished ? <RotateCcw /> : <SkipForward fill="currentColor" />}
+      </button>
+      <Select title="播放速度" labels={['1×', '2×', '4×', '8×']} value={speed} onChange={setSpeed} />
+    </div>
+  )
+}
+
+interface BoardProps {
+  frames: Frame[]
+  round: number
+  miner: (i: number) => void
+  guide: () => void
+  controls: Controls
+}
+export function Board({ frames, round, miner, guide, controls }: BoardProps) {
+  const [expanded, expand] = useState(false)
+  const [compact, setCompact] = useState(window.innerWidth < 620)
+  useEffect(() => {
+    const m = window.matchMedia('(max-width: 619px)')
+    const change = () => setCompact(m.matches)
+    m.addEventListener('change', change)
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) expand(false)
+    }
+    window.addEventListener('keydown', escape)
+    return () => {
+      m.removeEventListener('change', change)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [])
+  const points = compact ? mobilePositions : positions
+  const frame = frames[round - 1]
+  const playing = controls.running
+  return (
+    <div className={'board panel' + (expanded ? ' expanded' : '')}>
+      <div
+        className={'scene' + (playing ? ' playing' : '')}
+        style={{ backgroundImage: 'url(' + landscape + ')' }}
+      >
+        <div
+          className="hud"
+          title={
+            controls.finished
+              ? '模拟完成'
+              : playing
+                ? '运行中'
+                : controls.started
+                  ? '已暂停'
+                  : '当前为样例预演，点击开始模拟从第一轮运行'
+          }
+        >
+          <div>
+            <i className={playing ? 'pulse' : ''} /> ROUND <strong>{String(round).padStart(2, '0')}</strong>
+            <span>/ {rounds}</span>
+          </div>
+          <div className="progress">
+            <div style={{ width: round + '%' }} />
+          </div>
+        </div>
+        <button
+          className="maximize"
+          aria-label={expanded ? '退出大屏' : '大屏模式'}
+          title={expanded ? '退出大屏' : '大屏模式'}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? <Minimize /> : <Maximize />}
+        </button>
+        {controls.finished && (
+          <div className="winner" role="status">
+            <img src={trophy} alt="" /> {miners[frame.rows[0].id].name} 获胜 · {frame.rows[0].total} 分
+          </div>
+        )}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="paths" aria-hidden="true">
+          {points.map(([x, y], i) => (
+            <g key={i}>
+              <line
+                x1={x}
+                y1={y}
+                x2="50"
+                y2="51"
+                vectorEffect="non-scaling-stroke"
+                strokeWidth="5"
+                strokeDasharray="7 7"
+                stroke="#275491"
+                opacity=".52"
+              />
+              <line
+                x1={x}
+                y1={y}
+                x2="50"
+                y2="51"
+                vectorEffect="non-scaling-stroke"
+                strokeWidth="2.5"
+                strokeDasharray="7 7"
+                stroke="white"
+              />
+            </g>
+          ))}
+        </svg>
+        {points.map(([x, y], i) => (
+          <span
+            key={i}
+            className="packet"
+            style={
+              { '--start-x': x + '%', '--start-y': y + '%', '--delay': -i * 0.24 + 's' } as CSSProperties
+            }
+          />
+        ))}
+        {[
+          [8, 32],
+          [43, 23],
+          [61, 68],
+          [83, 18],
+          [55, 84],
+          [21, 60],
+          [92, 33],
+          [45, 70],
+          [65, 38],
+          [5, 62],
+          [39, 46],
+          [58, 34],
+          [37, 87],
+          [78, 57],
+        ].map(([x, y], i) => (
+          <span
+            className="sparkle"
+            key={i}
+            style={{ left: x + '%', top: y + '%', animationDelay: -i * 0.47 + 's' }}
+          />
+        ))}
+        {miners.map((m, i) => {
+          const [x, y] = points[i]
+          return (
+            <button
+              className={'unit m' + i}
+              key={m.name}
+              aria-label={'查看 ' + m.name}
+              onClick={() => miner(i)}
+              style={
+                {
+                  left: x + '%',
+                  top: y + '%',
+                  '--delay': -i * 0.32 + 's',
+                  '--color': m.color,
+                } as CSSProperties
+              }
+            >
+              {controls.started && frame?.rows[0].id === i && (
+                <img className="leader" alt="当前第一名" src={crown} />
+              )}
+              <img src={islands[i]} className="island" alt="" />
+              <img src={robots[i]} className="sprite" alt="" />
+              <span className="nameplate">{m.name}</span>
+              {playing && frame && frame.rows.find((row) => row.id === i)!.earned > 0 && (
+                <span className="earning" key={Math.floor(round / 4)}>
+                  +{frame.rows.find((row) => row.id === i)!.earned}
+                  <img alt="" src={coin} />
+                </span>
+              )}
+            </button>
+          )
+        })}
+        <button className="unit validator" aria-label="验证者评分规则" onClick={guide}>
+          <img src={validator} alt="" />
+          <span className="nameplate">Validator</span>
+        </button>
+      </div>
+      <div className="metrics">
+        {metricKeys.map((key, i) => {
+          const Icon = metricIcons[i]
+          const series = frames.slice(Math.max(round - 24, 0), round).map((f) => f[key])
+          return (
+            <button key={key} onClick={guide}>
+              <div>
+                <span>
+                  <Icon size={16} />
+                  {metrics[i]}
+                </span>
+                <b>{frame ? percent(frame[key]) : '—'}</b>
+              </div>
+              {series.length > 0 && <Sparkline values={series} color={metricColors[i]} />}
+            </button>
+          )
+        })}
+      </div>
+      {expanded && <Playback {...controls} />}
+    </div>
+  )
+}
+
+export function Rankings({
+  frame,
+  compare,
+  miner,
+  download,
+}: {
+  frame?: Frame
+  compare: () => void
+  miner: (i: number) => void
+  download: () => void
+}) {
+  return (
+    <section className="panel rank">
+      <div className="panel-head">
+        <h2>
+          <img src={trophy} alt="" />
+          矿工排行榜
+        </h2>
+        <div className="inline">
+          <button className="btn small" onClick={compare}>
+            <ChartNoAxesCombined />
+            对比实验
+          </button>
+          <button
+            className="icon"
+            aria-label="导出模拟数据"
+            title="导出模拟数据 (JSON)"
+            onClick={download}
+            disabled={!frame}
+          >
+            <Download />
+          </button>
+        </div>
+      </div>
+      <div className="rank-row table-head">
+        <span>排名</span>
+        <span>矿工</span>
+        <span>准确率</span>
+        <span>覆盖率</span>
+        <span>本轮得分</span>
+        <span>累计奖励</span>
+        <span />
+      </div>
+      {(frame?.rows.map((row) => row.id) ?? miners.map((_, i) => i)).map((i, j) => {
+        const m = miners[i],
+          row = frame?.rows[j]
+        return (
+          <button className="rank-row" key={m.name} onClick={() => miner(i)}>
+            <span className="place">{row ? <b>{j + 1}</b> : '—'}</span>
+            <span className="identity">
+              <Robot id={i} />
+              <b>{m.name}</b>
+              {row?.move ? (
+                <small className={'movement ' + (row.move > 0 ? 'good' : 'bad')}>
+                  {row.move > 0 ? '▲' : '▼'}
+                  {Math.abs(row.move)}
+                </small>
+              ) : null}
+            </span>
+            <span>{row ? row.accuracy + '%' : '—'}</span>
+            <span>{row ? row.coverage + '%' : '—'}</span>
+            <span className="score">
+              <i>
+                <u style={{ width: (row?.score || 0) + '%', background: m.color }} />
+              </i>
+              {row?.score.toFixed(1) ?? '—'}
+            </span>
+            <span>
+              <Coin amount={row?.total ?? 0} />
+            </span>
+            <ChevronRight size={16} />
+          </button>
+        )
+      })}
+    </section>
+  )
+}
+export function Events({
+  frames,
+  round,
+  full = false,
+  preview = false,
+  open,
+}: {
+  frames: Frame[]
+  round: number
+  preview?: boolean
+  full?: boolean
+  open?: () => void
+}) {
+  const rows = frames
+    .slice(0, round)
+    .reverse()
+    .map((f) => {
+      const top = f.rows[0],
+        prior = frames[f.round - 2],
+        best = [...f.rows].sort((a, b) => b.earned - a.earned)[0]
+      const hits = f.rows.filter((row) => row.hit)
+      if (!prior || prior.rows[0].id !== top.id)
+        return {
+          round: f.round,
+          Icon: Trophy,
+          color: '#e69b04',
+          text: miners[top.id].name + ' 升至榜首，累计 ' + top.total + ' 分',
+        }
+      if (hits.length && f.round % 3 !== 1)
+        return {
+          round: f.round,
+          Icon: TriangleAlert,
+          color: '#ee7051',
+          text:
+            miners[hits[0].id].name +
+            (hits.length === 1 ? '' : ' 等 ' + hits.length + ' 类') +
+            ' 未通过抽查',
+        }
+      if (f.round % 3 === 0)
+        return { round: f.round, Icon: Swords, color: '#8156d9', text: '完成 10 题评测，发放 100 分' }
+      return {
+        round: f.round,
+        Icon: ChevronsRight,
+        color: '#16a273',
+        text: miners[best.id].name + ' 获得 ' + best.earned + ' 积分',
+      }
+    })
+  return (
+    <section className={full ? 'events' : 'panel events'}>
+      {!full && (
+        <div className="panel-head">
+          <h2>
+            <ScrollText />
+            对战日志{preview && <small className="sample">预演</small>}
+          </h2>
+          <button className="link" onClick={open}>
+            全部记录
+            <ChevronRight />
+          </button>
+        </div>
+      )}
+      {rows.length === 0 && (
+        <div className="empty">
+          <CircleHelp />
+          开始模拟后显示每轮动态
+        </div>
+      )}
+      {rows.slice(0, full ? round : 7).map(({ round: n, Icon, color, text }) => {
+        const line = (
+          <>
+            <small>R{String(n).padStart(2, '0')}</small>
+            <Icon size={16} color={color} />
+            <span>{text}</span>
+          </>
+        )
+        if (!full)
+          return (
+            <div className="event" key={n}>
+              {line}
+            </div>
+          )
+        return (
+          <details key={n}>
+            <summary className="event">
+              {line}
+              <ChevronRight size={14} />
+            </summary>
+            <div className="round-report">
+              <b>矿工</b>
+              <b>答对 / 作答</b>
+              <b>得分</b>
+              <b>奖励</b>
+              {frames[n - 1].rows.map((row) => (
+                <div key={row.id}>
+                  <strong className={row.hit ? 'bad' : ''}>
+                    {miners[row.id].name}
+                    {row.hit ? ' *' : ''}
+                  </strong>
+                  <span>
+                    {row.correct} / {row.answered}
+                  </span>
+                  <span>{row.score.toFixed(1)}</span>
+                  <span>+{row.earned}</span>
+                </div>
+              ))}
+            </div>
+            <small>* 表示本轮未通过隐藏测试</small>
+          </details>
+        )
+      })}
+    </section>
+  )
+}

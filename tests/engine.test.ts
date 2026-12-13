@@ -1,0 +1,134 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { adjust, pool, presets, rowFor, sameRules, simulate, standard, validRules } from '../src/engine.ts'
+
+test('all presets and custom slider changes normalize exactly, including a single active factor', () => {
+  for (const { rules } of presets) {
+    assert(validRules(rules))
+    for (let i = 0; i < 4; i++)
+      for (let v = 0; v <= 100; v++) {
+        const weights = adjust(rules.weights, i, v)
+        assert.equal(weights[i], v)
+        assert(validRules({ ...rules, weights }))
+      }
+  }
+  assert.deepEqual(adjust([50, 20, 10, 20], 0, 40), [40, 24, 12, 24])
+})
+test('invalid or incomplete local presets are not accepted', () => {
+  for (const bad of [
+    { weights: [1, 2, 3, 4] },
+    { weights: [100, -1, 1, 0] },
+    { weights: [100] },
+    { seed: NaN },
+    { validators: 0 },
+    { audit: 101 },
+    { payout: 3 },
+    { risk: 51 },
+    { task: -1 },
+  ])
+    assert(!validRules({ ...standard, ...bad }))
+  assert(sameRules(standard, structuredClone(standard)))
+  assert(!sameRules(standard, presets[2].rules))
+})
+test('round one illustrates the accuracy loophole with 2/2 versus 9/10', () => {
+  const f = simulate(presets[1].rules, 1)[0]
+  const selective = rowFor(f, 3),
+    honest = rowFor(f, 0)
+  assert.deepEqual(
+    [selective.answered, selective.correct, selective.coverage, selective.score],
+    [2, 2, 20, 100],
+  )
+  assert.deepEqual([honest.answered, honest.correct, honest.coverage, honest.score], [10, 9, 100, 90])
+  assert(selective.earned > honest.earned)
+})
+test('coverage and auditing change rewards without changing tasks or hiding the concentration trade-off', () => {
+  const first = simulate(presets[1].rules)
+  const second = simulate(presets[2].rules)
+  for (let i = 0; i < 100; i++)
+    for (const x of first[i].rows) {
+      const y = rowFor(second[i], x.id)
+      assert.deepEqual([x.ms, x.cost, x.correct, x.answered], [y.ms, y.cost, y.correct, y.answered])
+    }
+  const a = first.at(-1)!,
+    b = second.at(-1)!
+  assert.equal(a.rows[0].id, 3)
+  assert.equal(b.rows[0].id, 0)
+  assert.equal(a.riskShare, 49.38)
+  assert.equal(b.riskShare, 3.53)
+  assert(b.quality > a.quality && b.alignment > a.alignment)
+  assert(b.concentration > a.concentration)
+})
+test('each payout method preserves the pool and every cumulative ranking at population extremes', () => {
+  for (const payout of [0, 1, 2])
+    for (const risk of [10, 50, 90])
+      for (const seed of [1, 42, 9999]) {
+        const totals = [0, 0, 0, 0, 0, 0]
+        for (const f of simulate({ ...standard, payout, risk, seed })) {
+          assert.equal(
+            f.rows.reduce((n, x) => n + x.earned, 0),
+            pool,
+          )
+          for (const [i, x] of f.rows.entries()) {
+            totals[x.id] += x.earned
+            assert.equal(x.total, totals[x.id])
+            assert(Number.isInteger(x.earned) && x.earned >= 0)
+            assert(i === 0 || x.total <= f.rows[i - 1].total)
+            assert.equal(x.rank, i + 1)
+            assert(x.score >= 0 && x.score <= 100)
+          }
+          for (const v of [f.quality, f.alignment, f.riskShare, f.efficiency, f.concentration])
+            assert(v >= 0 && v <= 100)
+        }
+      }
+})
+test('fixed seed and prefix are reproducible, a new seed changes the observations', () => {
+  assert.deepEqual(simulate(standard, 16), simulate(standard).slice(0, 16))
+  assert.notDeepEqual(simulate(standard, 5), simulate({ ...standard, seed: 100 }, 5))
+})
+test('audit limits, detection penalty, and nested validator draws', () => {
+  const off = simulate({ ...standard, audit: 0 }),
+    all = simulate({ ...standard, audit: 100 })
+  const low = simulate({ ...standard, validators: 1 }),
+    high = simulate({ ...standard, validators: 9 })
+  for (const [i, f] of off.entries())
+    for (const row of f.rows) {
+      assert(!row.hit)
+      const tested = rowFor(all[i], row.id)
+      assert.equal(tested.hit, row.id >= 3)
+      assert.equal(tested.score, row.score * (row.id >= 3 ? 0.1 : 1))
+      if (rowFor(low[i], row.id).hit) assert(rowFor(high[i], row.id).hit)
+    }
+})
+test('the first round metrics can be reconstructed from exported row data', () => {
+  const f = simulate(standard, 1)[0]
+  const sum = (fn: (x: (typeof f.rows)[number]) => number) => f.rows.reduce((s, x) => s + fn(x), 0)
+  assert.equal(
+    f.riskShare,
+    sum((x) => (x.id < 3 ? 0 : x.earned)),
+  )
+  assert.equal(f.quality, sum((x) => x.quality * x.earned) / pool)
+  assert.equal(rowFor(f, 4).quality, 0)
+  assert.equal(f.concentration, f.rows[0].total)
+  const total = sum((x) => x.quality)
+  assert(
+    Math.abs(f.alignment - (100 - 0.5 * sum((x) => Math.abs(x.earned - (100 * x.quality) / total)))) < 1e-8,
+  )
+})
+test('specialized subnets penalize delay or cost and have different winners', () => {
+  const base = rowFor(simulate(standard, 1)[0], 0)
+  assert(rowFor(simulate({ ...standard, task: 1 }, 1)[0], 0).score < base.score)
+  assert(rowFor(simulate({ ...standard, task: 2 }, 1)[0], 0).score < base.score)
+  assert.equal(simulate(presets[3].rules).at(-1)!.rows[0].id, 1)
+  assert.equal(simulate(presets[4].rules).at(-1)!.rows[0].id, 2)
+})
+test('learner competes as a seventh participant without minting extra points', () => {
+  const p = { accuracy: 80, cost: 20, ms: 200 }
+  const f = simulate(standard, 10, p).at(-1)!
+  assert.equal(f.rows.length, 7)
+  assert.equal(
+    f.rows.reduce((s, x) => s + x.total, 0),
+    1000,
+  )
+  assert.equal(rowFor(f, 6).accuracy, 80)
+  assert(rowFor(simulate(standard, 10, { ...p, accuracy: 100 }).at(-1)!, 6).total > rowFor(f, 6).total)
+})

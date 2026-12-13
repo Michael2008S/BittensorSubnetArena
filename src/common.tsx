@@ -1,0 +1,292 @@
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import {
+  ChevronDown,
+  CircleHelp,
+  Crosshair,
+  Layers,
+  X,
+  Zap,
+  Coins,
+  SlidersHorizontal,
+  RotateCcw,
+  Settings2,
+  ShieldCheck,
+} from 'lucide-react'
+import { coin, robots } from './art'
+import {
+  adjust,
+  factors,
+  payoutNames,
+  presets,
+  ruleName,
+  sameRules,
+  standard,
+  tasks,
+  type Rules,
+  type Scheme,
+} from './engine'
+
+export function Coin({ amount }: { amount?: number }) {
+  return (
+    <span className="coins">
+      <img alt="" src={coin} />
+      {amount?.toLocaleString('en-US')}
+    </span>
+  )
+}
+export function Robot({ id }: { id: number }) {
+  return <img className="robot" src={robots[id]} alt="" />
+}
+export function Modal({
+  title,
+  onClose,
+  children,
+  wide = false,
+}: {
+  title: string
+  onClose: () => void
+  children: ReactNode
+  wide?: boolean
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current!
+    d.showModal()
+    return () => d.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      className={wide ? 'wide' : ''}
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="inside">
+        <header>
+          <h2>{title}</h2>
+          <button aria-label="关闭" className="icon" onClick={onClose}>
+            <X />
+          </button>
+        </header>
+        <div className="modal-body">{children}</div>
+      </div>
+    </dialog>
+  )
+}
+export function Select({
+  value,
+  onChange,
+  labels,
+  title,
+}: {
+  value: number
+  onChange: (i: number) => void
+  labels: readonly string[]
+  title: string
+}) {
+  return (
+    <div className="select">
+      <select aria-label={title} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+        {labels.map((s, i) => (
+          <option key={i} value={i}>
+            {s}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={17} />
+    </div>
+  )
+}
+const factorIcons = [Crosshair, Zap, Coins, Layers]
+const colors = ['#9471f9', '#ffab39', '#44c995', '#5ba9ff']
+export interface ConfigProps {
+  rules: Rules
+  change: (r: Rules) => void
+  saved: Scheme[]
+}
+export function Config({
+  rules,
+  change,
+  saved,
+  advanced,
+  help,
+  children,
+}: ConfigProps & { advanced?: () => void; help: () => void; children?: ReactNode }) {
+  const list = [...presets, ...saved]
+  const idx = list.findIndex((s) => sameRules(s.rules, rules))
+  const lastAudit = useRef(30)
+  const drag = useRef<number[] | null>(null)
+  return (
+    <section className="panel config">
+      <div className="panel-head">
+        <h2>
+          <SlidersHorizontal />
+          激励配置
+        </h2>
+        <button className="link" onClick={() => change(standard)}>
+          <RotateCcw />
+          重置
+        </button>
+      </div>
+      <Select
+        title="激励预设"
+        value={idx < 0 ? list.length : idx}
+        labels={[...list.map((s) => s.name), ...(idx < 0 ? [ruleName(rules, saved)] : [])]}
+        onChange={(i) => change(list[i].rules)}
+      />
+      <div className="weights">
+        {factors.map((label, i) => {
+          const Icon = factorIcons[i]
+          return (
+            <label
+              key={i}
+              style={{ '--accent': colors[i], '--value': rules.weights[i] + '%' } as CSSProperties}
+            >
+              <span className="factor">
+                <Icon />
+                {label}
+                <b>{rules.weights[i]}%</b>
+              </span>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={rules.weights[i]}
+                aria-label={label}
+                aria-valuetext={rules.weights[i] + '%'}
+                onPointerDown={() => {
+                  drag.current = rules.weights
+                }}
+                onPointerUp={() => {
+                  drag.current = null
+                }}
+                onPointerCancel={() => {
+                  drag.current = null
+                }}
+                onBlur={() => {
+                  drag.current = null
+                }}
+                onChange={(e) =>
+                  change({
+                    ...rules,
+                    weights: adjust(drag.current ?? rules.weights, i, Number(e.target.value)),
+                  })
+                }
+              />
+            </label>
+          )
+        })}
+      </div>
+      <div className="options">
+        <span className="inline">
+          <ShieldCheck size={18} />
+          隐藏测试
+          <button className="help" aria-label="了解评分机制" onClick={help}>
+            <CircleHelp />
+          </button>
+          <button
+            className="switch"
+            aria-label="隐藏测试"
+            role="switch"
+            aria-checked={!!rules.audit}
+            onClick={() => {
+              if (rules.audit) lastAudit.current = rules.audit
+              change({ ...rules, audit: rules.audit ? 0 : lastAudit.current })
+            }}
+          >
+            <span />
+          </button>
+        </span>
+        {advanced && (
+          <button className="link" onClick={advanced}>
+            <Settings2 />
+            高级设置
+          </button>
+        )}
+      </div>
+      {children}
+    </section>
+  )
+}
+export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules) => void }) {
+  return (
+    <div className="advanced">
+      <label>
+        任务场景
+        <Select
+          title="任务场景"
+          value={r.task}
+          labels={tasks}
+          onChange={(task) => change({ ...r, task })}
+        />
+      </label>
+      <label>
+        奖励分配
+        <Select
+          title="奖励分配"
+          value={r.payout}
+          labels={payoutNames}
+          onChange={(payout) => change({ ...r, payout })}
+        />
+      </label>
+      {(
+        [
+          ['audit', '每位验证者抽查率', 0, 100, 5],
+          ['validators', '验证者数量', 1, 9, 1],
+          ['risk', '风险策略占比', 10, 90, 10],
+        ] as const
+      ).map(([k, label, min, max, step]) => (
+        <label key={k} className="field">
+          <span>
+            {label}
+            <b>
+              {r[k]}
+              {k !== 'validators' ? '%' : ''}
+            </b>
+          </span>
+          <input
+            type="range"
+            aria-label={label}
+            min={min}
+            max={max}
+            step={step}
+            value={r[k]}
+            style={{ '--value': ((r[k] - min) / (max - min)) * 100 + '%' } as CSSProperties}
+            onChange={(e) => change({ ...r, [k]: Number(e.target.value) })}
+          />
+        </label>
+      ))}
+      <label>
+        随机种子
+        <span className="inline">
+          <button
+            aria-label="更换种子"
+            className="link"
+            onClick={() => change({ ...r, seed: 1 + ((r.seed + Math.floor(Math.random() * 9998)) % 9999) })}
+          >
+            换一组
+          </button>
+          <input
+            type="number"
+            aria-label="随机种子"
+            min="1"
+            max="9999"
+            value={r.seed || ''}
+            onBlur={() => {
+              if (!r.seed) change({ ...r, seed: 1 })
+            }}
+            onChange={(e) =>
+              change({ ...r, seed: Math.max(0, Math.min(9999, Math.floor(Number(e.target.value)))) })
+            }
+          />
+        </span>
+      </label>
+      <p className="muted">
+        种子相同可复现同一批任务。风险组由选择作答、复制答案和随机作答三类策略均分，普通组也按三类均分。
+      </p>
+    </div>
+  )
+}

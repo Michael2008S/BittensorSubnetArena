@@ -1,0 +1,283 @@
+import { useState } from 'react'
+import { ArrowRight, ArrowUpRight, ShieldCheck } from 'lucide-react'
+import { Coin, Robot, Select } from './common'
+import { percent, metrics } from './Arena'
+import {
+  miners,
+  presets,
+  rowFor,
+  simulate,
+  ruleName,
+  type Frame,
+  type Rules,
+  type Scheme,
+  factors,
+  payoutNames,
+  tasks,
+} from './engine'
+
+export function Details({ frame, id, rules }: { frame?: Frame; id: number; rules: Rules }) {
+  const m = miners[id],
+    row = frame && rowFor(frame, id)
+  return (
+    <>
+      <div className="profile">
+        <Robot id={id} />
+        <div>
+          <h3>{m.label}</h3>
+          <p>{m.info}</p>
+        </div>
+      </div>
+      {row && frame ? (
+        <>
+          <h3>
+            第 {frame.round} 轮 · 累计排名 #{row.rank}
+          </h3>
+          <dl>
+            {[
+              ['答对 / 作答 / 总题量', row.correct + ' / ' + row.answered + ' / 10'],
+              ['准确率', row.accuracy + '%'],
+              ['覆盖率', row.coverage + '%'],
+              ['响应时间', row.ms + ' ms'],
+              ['每题成本', row.cost + ' 点'],
+              ['累计抽查命中', row.hits + ' 轮'],
+              ['本轮得分', row.score.toFixed(2)],
+              ['本轮奖励', <Coin amount={row.earned} />],
+              ['累计奖励', <Coin amount={row.total} />],
+            ].map(([k, v]) => (
+              <div key={String(k)}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <details>
+            <summary>展开得分计算</summary>
+            <p className="muted">
+              {[row.accuracy, row.speed, row.saving, row.coverage]
+                .map((v, i) => factors[i] + ' ' + v.toFixed(1) + ' × ' + rules.weights[i] + '%')
+                .join(' ＋ ')}{' '}
+              = {(row.score * (row.hit ? 10 : 1)).toFixed(2)} 分
+              {row.hit ? '，抽查扣分后为 ' + row.score.toFixed(2) + ' 分' : ''}。
+            </p>
+          </details>
+          <p className="note">
+            {row.hit ? '本轮未通过隐藏测试，得分降至原始分的 10%。' : '本轮没有受到隐藏测试扣分。'}按「
+            {payoutNames[rules.payout]}」分配奖励，排名按累计积分计算。
+          </p>
+        </>
+      ) : (
+        <p>开始模拟后，可查看本轮提交记录与奖励。</p>
+      )}
+    </>
+  )
+}
+export function Guide({ rules: r }: { rules: Rules }) {
+  return (
+    <div className="guide">
+      <p>
+        在这个模拟子网中，六类矿工（Miner）执行任务，验证者（Validator）评估结果。你可以设计评分规则，再观察谁会赢。
+      </p>
+      <p className="note">
+        试试「仅看准确率」，再切到「覆盖率与隐藏测试」。点击「对比实验」，查看同一组任务下两种规则的差别。
+      </p>
+      <h3>如何运行</h3>
+      <p>
+        竞技场初始展示前 24 轮样例。开始模拟会从第 1 轮运行至第 100
+        轮。切换规则时按当前轮数重新预演，其他权重会自动调整，合计保持 100%。点击角色即可查看答题记录。
+      </p>
+      <h3>每轮 10 题，奖励 100 积分</h3>
+      <p>
+        {tasks[r.task]}场景的基础分为{factors.map((f, i) => f + ' × ' + r.weights[i] + '%').join(' ＋ ')}
+        。准确率按已答题计算，覆盖率按全部题计算。
+      </p>
+      <p>
+        速度分为 100 减去毫秒数 ÷ {r.task === 1 ? 5 : 10}，成本效率为 100 减去每题成本 ×{' '}
+        {r.task === 2 ? '1.8' : '1'}，最低为 0。
+      </p>
+      <p>
+        每位验证者独立抽查。这里假设隐藏题能识别挑题、复制和随机策略，任一命中时得分仅保留 10%。当前{' '}
+        {r.validators} 位验证者各抽查 {r.audit}%，合计命中概率{' '}
+        {percent(100 * (1 - (1 - r.audit / 100) ** r.validators))}。
+      </p>
+      <p>
+        「{payoutNames[r.payout]}」{['按得分', '按得分的四次方放大差距', '只给本轮最高分的策略'][r.payout]}
+        ，再按各类矿工的数量加权，整数余量按小数部分从大到小补齐。每个角色代表同类矿工，积分为该类总数。
+      </p>
+      <h3>怎样读懂指标</h3>
+      <p>
+        <b>网络质量</b>
+        　以每轮奖励为权重，对各类矿工答对题数占全部题的比例求累计加权平均。复制答案的原创贡献记为零。
+      </p>
+      <p>
+        <b>风险奖励占比</b>　Selective、Copy 和 Random 累计获得的积分占比。
+        <br />
+        <b>奖励集中度</b>　累计排名第一的策略占总奖励的比例，越高越集中。折线展示最近 24
+        轮各项累计指标的变化。
+      </p>
+      <p>
+        <b>贡献匹配度</b>
+        　比较各类矿工的奖励份额和原创答对题量份额，扣除需重新分配才能使两者一致的奖励比例。100%
+        表示完全匹配。这是一种衡量分配公平性的视角。
+      </p>
+      <p>
+        <b>运行效率</b>
+        　速度分和成本效率分的平均值，再按每轮奖励加权。快速猜测也可能拿到高效率分，需要结合网络质量一起看。
+      </p>
+      <h3>模拟边界</h3>
+      <p>
+        所有任务、算力、积分和检测效果均为本地教学假设。这里不连接钱包和链上网络，评分公式是本游戏的规则。右上角余额仅用于学习闯关，与模拟奖励分开。
+      </p>
+      <a href="https://www.bittensor.com/docs" target="_blank" rel="noreferrer">
+        Bittensor 官方文档 <ArrowUpRight size={16} />
+      </a>
+    </div>
+  )
+}
+
+export function Compare({
+  rules,
+  saved,
+  last,
+  apply,
+}: {
+  rules: Rules
+  saved: Scheme[]
+  last?: Rules
+  apply: (r: Rules) => void
+}) {
+  const options = [
+    ...presets.map((p) => ({ ...p, rules: { ...p.rules, seed: rules.seed } })),
+    { name: '当前 · ' + ruleName(rules, saved), rules },
+    ...(last ? [{ name: '前次 · ' + ruleName(last, saved), rules: last }] : []),
+    ...saved,
+  ]
+  const [a, setA] = useState(last ? presets.length + 1 : 1),
+    [b, setB] = useState(last ? presets.length : 2)
+  const run = (i: number) => simulate({ ...options[i].rules, seed: rules.seed }).at(-1)!
+  const first = run(a),
+    second = run(b)
+  const values = (f: Frame) => [f.quality, f.riskShare, f.concentration, f.alignment, f.efficiency]
+  return (
+    <>
+      <p className="muted">固定随机种子 {rules.seed}，两组各运行 100 轮。变化以百分点（pp）表示。</p>
+      <div className="compare">
+        <div className="compare-selects">
+          <label>
+            方案 A<Select title="方案 A" value={a} onChange={setA} labels={options.map((x) => x.name)} />
+          </label>
+          <label>
+            方案 B<Select title="方案 B" value={b} onChange={setB} labels={options.map((x) => x.name)} />
+          </label>
+        </div>
+        <div className="compare-row">
+          <b>指标</b>
+          <b>方案 A</b>
+          <b>方案 B</b>
+          <b>变化</b>
+        </div>
+        <div className="compare-row">
+          <b>冠军</b>
+          {[first, second].map((f, i) => (
+            <span className="identity" key={i}>
+              <Robot id={f.rows[0].id} />
+              {miners[f.rows[0].id].name}
+            </span>
+          ))}
+          <span />
+        </div>
+        {[...metrics, '贡献匹配度', '运行效率'].map((m, i) => {
+          const v1 = values(first)[i],
+            v2 = values(second)[i],
+            delta = v2 - v1
+          return (
+            <div className="compare-row" key={m}>
+              <b>{m}</b>
+              <span>{percent(v1)}</span>
+              <span>{percent(v2)}</span>
+              <b className={delta === 0 ? '' : (i === 1 || i === 2 ? -delta : delta) > 0 ? 'good' : 'bad'}>
+                {delta > 0 ? '+' : ''}
+                {delta.toFixed(1)} pp
+              </b>
+            </div>
+          )
+        })}
+        <h3>各类矿工的累计奖励</h3>
+        {miners.map(({ name }, i) => {
+          const l = rowFor(first, i).total,
+            r = rowFor(second, i).total
+          return (
+            <div className="compare-row" key={name}>
+              <b>{name}</b>
+              <Coin amount={l} />
+              <Coin amount={r} />
+              <span>
+                {r > l ? '+' : ''}
+                {r - l}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      {a === 1 && b === 2 && (
+        <p className="note">
+          Selective 只答对 2 道简单题，已答准确率达到 100%，但覆盖率仅
+          20%。引入覆盖率和抽查后，完整作答更有优势。衡量改进时，也要关注奖励是否过于集中。
+        </p>
+      )}
+      <details>
+        <summary>指标解释</summary>
+        <p className="muted">
+          网络质量按奖励加权计算原创正确率。风险奖励占比为挑题、复制、随机策略的奖励份额。集中度取第一名的奖励份额。贡献匹配度为
+          100%
+          减去使奖励与原创正确题量成比例所需重新分配的份额。运行效率为按奖励加权的速度分与成本效率分均值。
+        </p>
+      </details>
+      <button className="btn primary" onClick={() => apply({ ...options[b].rules, seed: rules.seed })}>
+        应用方案 B <ArrowRight />
+      </button>
+    </>
+  )
+}
+
+export function Forecast({ f }: { f: Frame }) {
+  return (
+    <section className="panel forecast">
+      <div className="panel-head">
+        <h2>
+          <ShieldCheck />
+          100 轮预演
+        </h2>
+        <span className="muted">实时计算</span>
+      </div>
+      <dl>
+        {[f.quality, f.riskShare, f.concentration].map((v, i) => (
+          <div key={i}>
+            <dt>{metrics[i]}</dt>
+            <dd>{percent(v)}</dd>
+          </div>
+        ))}
+      </dl>
+      {f.rows.map((row) => (
+        <div key={row.id} className="bar-row">
+          <Robot id={row.id} />
+          <strong>{miners[row.id].name}</strong>
+          <div>
+            <i
+              style={{ width: (row.total / f.rows[0].total) * 100 + '%', background: miners[row.id].color }}
+            />
+          </div>
+          <b>{row.total.toLocaleString('en-US')}</b>
+        </div>
+      ))}
+      <p className="note">
+        当前规则下，{miners[f.rows[0].id].name} 获得最多奖励。
+        {f.riskShare > 25
+          ? '风险组获得超过四分之一的积分，可以尝试提高抽查率。'
+          : f.concentration > 40
+            ? '超过四成奖励集中在一类矿工，可以尝试按得分比例分配。'
+            : '可尝试增加风险策略占比，检查规则在更多异常提交下的表现。'}
+      </p>
+    </section>
+  )
+}

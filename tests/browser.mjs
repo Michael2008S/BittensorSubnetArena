@@ -1,0 +1,186 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome', headless: true })
+const page = await browser.newPage({
+  viewport: { width: 1440, height: 1024 },
+  reducedMotion: process.argv.includes('--motion') ? 'no-preference' : 'reduce',
+})
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message))
+page.on('console', (e) => {
+  if (e.type() === 'error') errors.push(e.text())
+})
+const screenshot = async (name) => {
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(130)
+  await page.screenshot({
+    path: 'test-results/' + name + '.png',
+    fullPage: !name.startsWith('compare') && name !== 'expanded',
+  })
+}
+const btn = (name) => page.getByRole('button', { name, exact: true })
+const offline = process.argv.includes('--offline')
+if (offline) await page.context().setOffline(true)
+const go = async () => {
+  await page.goto(
+    offline
+      ? new URL('../Subnet-Arena.html', import.meta.url).href
+      : process.env.ARENA_URL || 'http://127.0.0.1:5186',
+  )
+  await btn('开始模拟').waitFor({ timeout: 8000 })
+}
+try {
+  await go()
+  await screenshot('arena')
+  if (!process.argv.includes('--quick')) await verify()
+  assert.deepEqual(errors, [])
+} catch (e) {
+  console.error('Browser errors', errors, await page.locator('body').innerText())
+  await screenshot('failed')
+  throw e
+} finally {
+  await browser.close()
+}
+
+async function verify() {
+  page.setDefaultTimeout(4000)
+  const select = (label, index) => page.getByLabel(label, { exact: true }).selectOption({ index })
+  const modal = page.getByRole('dialog')
+  const click = async (name) => btn(name).click()
+  const noOverflow = async () =>
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'page overflowed')
+  const checkScene = async () => {
+    const stats = await page.locator('.unit').evaluateAll((list) =>
+      list.map((el) => {
+        const r = el.querySelector('img:not(.island)').getBoundingClientRect()
+        const label = el.querySelector('.nameplate').getBoundingClientRect()
+        const p = el.parentElement.getBoundingClientRect()
+        return {
+          width: r.width,
+          height: r.height,
+          fit: r.top >= p.top && label.bottom < p.bottom && label.left > p.left && label.right < p.right,
+        }
+      }),
+    )
+    assert.equal(stats.length, 7)
+    assert(
+      stats.every((s) => s.width > 32 && s.height > 32 && s.fit),
+      JSON.stringify(stats),
+    )
+  }
+  for (const width of [1440, 1280, 1100, 1024, 900, 820, 640, 600, 430, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 860 })
+    await page.waitForTimeout(80)
+    await checkScene()
+    await noOverflow()
+    if ([1280, 900, 390, 320].includes(width)) await screenshot('arena-' + width)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('对比实验')
+  await screenshot('compare-phone')
+  await click('关闭')
+  await click('机制工坊')
+  await screenshot('build-phone')
+  await noOverflow()
+  await click('学习闯关')
+  await screenshot('learn-phone')
+  await noOverflow()
+  await page.setViewportSize({ width: 1366, height: 900 })
+  await screenshot('learn')
+  await click('机制工坊')
+  await screenshot('build')
+  await click('模拟竞技场')
+  await click('对比实验')
+  await screenshot('compare')
+  assert.match(await modal.textContent(), /SelectiveHonest/)
+  await select('方案 A', 0)
+  await click('应用方案 B')
+  await page.getByLabel('激励预设').selectOption({ label: '仅看准确率' })
+  assert.match(await page.locator('button.rank-row').first().innerText(), /Selective/)
+  await click('查看 Selective')
+  assert.match(await modal.innerText(), /2 \/ 2 \/ 10/)
+  await click('关闭')
+  await click('高级设置')
+  await select('任务场景', 1)
+  await select('奖励分配', 2)
+  await page.getByLabel('随机种子').fill('77')
+  await click('应用设置')
+  await click('高级设置')
+  assert.equal(await page.getByLabel('随机种子').inputValue(), '77')
+  await click('关闭')
+  await click('重置')
+  await page.getByRole('switch').click()
+  assert.equal(await page.getByRole('switch').getAttribute('aria-checked'), 'false')
+  await page.getByRole('switch').click()
+  await click('游戏指南')
+  assert.match(await modal.innerText(), /Bittensor 官方文档/)
+  await click('关闭')
+  await click('开始模拟')
+  await page.waitForTimeout(1200)
+  await click('暂停模拟')
+  const num = () => page.locator('.hud strong').innerText().then(Number)
+  const round = await num()
+  assert(round >= 2 && round < 10)
+  await click('下一轮')
+  assert.equal(await num(), round + 1)
+  await click('大屏模式')
+  await screenshot('expanded')
+  await page.keyboard.press('Escape')
+  await select('播放速度', 3)
+  await click('继续模拟')
+  await btn('重新模拟').waitFor({ timeout: 16000 })
+  assert.equal(await num(), 100)
+  await screenshot('completed')
+  await page.locator('.winner').waitFor()
+  const exportEvent = page.waitForEvent('download')
+  await click('导出模拟数据')
+  const file = await exportEvent
+  const stream = await file.createReadStream()
+  let result = ''
+  for await (const chunk of stream) result += chunk.toString()
+  const json = JSON.parse(result)
+  assert.equal(json.frames.length, 100)
+  assert.equal(
+    json.frames.at(-1).rows.reduce((s, r) => s + r.total, 0),
+    10000,
+  )
+  await click('全部记录')
+  assert.equal(await modal.locator('.event').count(), 100)
+  await modal.locator('summary').first().click()
+  assert.equal(await modal.locator('details[open] .round-report div').count(), 6)
+  await click('关闭')
+  await select('激励预设', 1)
+  await click('对比实验')
+  assert.match(await page.getByLabel('方案 A').locator('option:checked').innerText(), /前次/)
+  await click('关闭')
+  await click('学习闯关')
+  await select('加入子网', 1)
+  await page.getByText('Nova', { exact: true }).click()
+  await page.getByRole('checkbox').check()
+  await page.getByText('部署矿工', { exact: false }).last().click()
+  await click('运行第一批任务')
+  await page.getByText(/微调模型/).click()
+  await click('Selective · 答对 2 / 2')
+  assert(await page.getByText(/跳过的 8 道/).isVisible())
+  await click('Honest · 答对 9 / 10')
+  await click('任务变了，仍逐字提交其他矿工的旧答案')
+  await click('前往机制工坊')
+  await page.reload()
+  await page.getByText(/第 6 关/).waitFor()
+  await select('激励预设', 2)
+  await page.getByLabel('准确率', { exact: true }).press('ArrowRight')
+  await page.getByLabel('机制名称').fill('测试规则')
+  await click('保存预设')
+  await page.getByText(/已保存「测试规则」/).waitFor()
+  await click('应用到竞技场')
+  await click('查看竞技场')
+  await page.reload()
+  await click('学习闯关')
+  assert(await page.getByText('六关全部完成', { exact: true }).isVisible())
+  await click('机制工坊')
+  await click('测试规则')
+  await click('删除 测试规则')
+  await click('删除')
+  assert.equal(await btn('测试规则').count(), 0)
+  console.log('Passed layout, preview, controls, comparison, export, six stages, storage & presets.')
+}
