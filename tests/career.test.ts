@@ -14,3 +14,13 @@ test('capital costs are paid once, maintenance per period and concurrent batches
   assert.throws(() => settle(Array(13).fill(base)))
   assert.throws(() => settle([{ ...plan, model: 1, hard: true }]), /余额不足/)
 })
+import { grade, reviewTasks } from '../src/review.ts'
+test('reviewer has two checks, pays for evidence and can distinguish missed risks and false penalties', () => {
+  for (let day = 1; day <= 5; day++) {
+    const risks = reviewTasks(day).flatMap((x, i) => (x.id >= 3 ? [i] : []))
+    assert.equal(grade(day, [0, 1], risks).score, 96)
+    assert.equal(grade(day, [], []).missed, 3)
+    assert.equal(grade(day, [], [0, 1, 2, 3, 4, 5]).falseAlarms, 3)
+    assert.throws(() => grade(day, [0, 1, 2], []))
+  }
+})

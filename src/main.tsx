@@ -1,3 +1,4 @@
+import { ValidatorGame } from './ValidatorGame'
 import { Career } from './MinerCareer'
 import { Archive, version, validSnapshot, type Snapshot } from './Archive'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -40,7 +41,7 @@ import {
 
 const pages = ['学习闯关', '模拟竞技场', '机制工坊']
 const icons = [Gamepad2, Swords, Blocks]
-const pageKeys = ['learn', 'simulate', 'build', 'miner']
+const pageKeys = ['learn', 'simulate', 'build', 'miner', 'validator']
 const currentPage = () => {
   const i = pageKeys.indexOf(location.hash.slice(1))
   return i < 0 ? 1 : i
@@ -433,6 +434,9 @@ function App() {
         {noStorage && <p className="note">当前浏览器无法写入本地存储，刷新后进度可能丢失。</p>}
         {page === 1 && (
           <div className="archive-bar">
+            <button className="link" onClick={() => go(4)}>
+              验证者值班
+            </button>
             <button className="link" onClick={() => go(3)}>
               矿工经营
             </button>
@@ -467,7 +471,9 @@ function App() {
             edit={() => go(2)}
           />
         )}
-        {page === 3 ? (
+        {page === 4 ? (
+          <ValidatorGame />
+        ) : page === 3 ? (
           <Career />
         ) : page === 1 ? (
           <div className="dashboard">
