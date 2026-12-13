@@ -1,3 +1,4 @@
+import type { stressTest } from './stress'
 import { locale } from './i18n.ts'
 import { tr } from './i18n.ts'
 import ExperimentWorker from './experiment.worker?worker&inline'
@@ -240,6 +241,7 @@ export function Compare({
         {tr('，两组各运行 100 轮。变化以百分点（pp）表示。')}
       </p>
       <Experiment rules={rules} />
+      <Stress rules={rules} />
       <div className="compare">
         <div className="compare-selects">
           <label>
@@ -530,11 +532,11 @@ function Experiment({ rules }: { rules: Rules }) {
     try {
       worker = new ExperimentWorker()
       worker.onmessage = (e) => {
-        setResults(e.data)
+        setResults(e.data.map((x: { label: string }) => ({ ...x, label: tr(x.label) })))
         setStatus('done')
       }
       worker.onerror = () => setStatus('error')
-      worker.postMessage(rules)
+      worker.postMessage({ kind: 'factorial', rules })
     } catch {
       setStatus('error')
     }
@@ -593,6 +595,81 @@ function Experiment({ rules }: { rules: Rules }) {
       >
         {status === 'done' ? tr('恢复单场') : tr('每组运行 100 场')}
       </button>
+    </details>
+  )
+}
+
+function Stress({ rules }: { rules: Rules }) {
+  const [report, save] = useState<ReturnType<typeof stressTest>>()
+  const [status, set] = useState<'idle' | 'busy' | 'failed'>('idle')
+  const en = locale === 'en'
+  useEffect(() => {
+    if (status !== 'busy') return
+    let worker: Worker
+    try {
+      worker = new ExperimentWorker()
+      worker.onmessage = (e) => {
+        save(e.data)
+        set('idle')
+      }
+      worker.onerror = () => set('failed')
+      worker.postMessage({ kind: 'stress', rules })
+    } catch {
+      set('failed')
+    }
+    return () => worker?.terminate()
+  }, [rules, status])
+  function download() {
+    const link = document.createElement('a')
+    link.download = 'subnet-stress-' + rules.seed + '.json'
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }),
+    )
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 3000)
+  }
+  return (
+    <details>
+      <summary>{en ? 'Stress test current rules' : '当前机制压力测试'}</summary>
+      <p className="muted">
+        {en
+          ? 'Five scenarios use the same 20 seeds and 100 rounds per run. Risk is the mean and maximum share of risky strategies. Output is mean original accuracy.'
+          : '五组场景沿用竞技场规则和同一批 20 个种子，每场 100 轮。风险列为风险组奖励占比，产出列为平均原创答对率。'}
+      </p>
+      {status === 'failed' && <p role="alert">{tr('批量计算失败，可重试。')}</p>}
+      {report ? (
+        <>
+          <div className="compare-row">
+            {(en
+              ? ['Scenario', 'Avg risk', 'Max risk', 'Output']
+              : ['场景', '平均风险', '最高风险', '产出']
+            ).map((label) => (
+              <b key={label}>{label}</b>
+            ))}
+          </div>
+          {report.scenarios.map((s, i) => (
+            <div key={s.scenario} className="compare-row">
+              <b>
+                {
+                  (en
+                    ? ['Baseline', '90% risk', 'Budget 6', '30% miss, 5% false', 'Evolution']
+                    : ['原方案', '风险人口 90%', '预算 6 点', '漏判 30% 误判 5%', '策略进化'])[i]
+                }
+              </b>
+              <span>{percent(s.meanRisk)}</span>
+              <span>{percent(s.worstRisk)}</span>
+              <span>{percent(s.meanOutput)}</span>
+            </div>
+          ))}
+          <button className="btn small" onClick={download}>
+            {en ? 'Export 100 results' : '导出 100 场报告'}
+          </button>
+        </>
+      ) : (
+        <button className="btn small" disabled={status === 'busy'} onClick={() => set('busy')}>
+          {status === 'busy' ? (en ? 'Running…' : '计算中…') : en ? 'Run stress test' : '运行压力测试'}
+        </button>
+      )}
     </details>
   )
 }
