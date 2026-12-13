@@ -1,9 +1,10 @@
-import { tr } from './i18n.ts'
+import { locale, tr } from './i18n.ts'
 import { useState } from 'react'
 import { simulate, standard, miners, validRules, rounds, type Frame, type Rules } from './engine'
 
 export const version = 'arena-1.1'
 export type Snapshot = {
+  favorite?: boolean
   version: string
   name: string
   rules: Rules
@@ -33,19 +34,26 @@ export function validSnapshot(s: Snapshot) {
     Number.isFinite(s.result.outputRate)
   )
 }
+export function retain(items: Snapshot[]) {
+  let recent = 0
+  return items.filter((item) => item.favorite === true || ++recent <= 12)
+}
 export function Archive({
+  toggle,
   add,
   canSave,
   items,
   save,
   restore,
 }: {
+  toggle: (item: Snapshot) => void
   canSave: boolean
   add: (s: Snapshot) => void
   items: Snapshot[]
   save: () => void
   restore: (s: Snapshot, n: number) => void
 }) {
+  const [onlyFavorites, filter] = useState(false)
   const [message, setMessage] = useState('')
   async function upload(file: File) {
     try {
@@ -94,13 +102,30 @@ export function Archive({
         </label>
       </p>
       <p role="status">{message}</p>
-      {items.map((s, i) => (
-        <Entry key={s.at + '-' + i} item={s} restore={restore} />
-      ))}
+      <label>
+        <input type="checkbox" checked={onlyFavorites} onChange={(e) => filter(e.target.checked)} />
+        {locale === 'en'
+          ? 'Favorites only · saved beyond the 12 recent runs'
+          : '只看收藏 · 收藏记录不占最近 12 条名额'}
+      </label>
+      {items.map(
+        (s, i) =>
+          (!onlyFavorites || s.favorite) && (
+            <Entry key={s.at + '-' + i} item={s} restore={restore} toggle={() => toggle(s)} />
+          ),
+      )}
     </>
   )
 }
-function Entry({ item: s, restore }: { item: Snapshot; restore: (s: Snapshot, n: number) => void }) {
+function Entry({
+  item: s,
+  restore,
+  toggle,
+}: {
+  toggle: () => void
+  item: Snapshot
+  restore: (s: Snapshot, n: number) => void
+}) {
   const [n, setN] = useState(s.round)
   const winner = s.result.rows[0]
   return (
@@ -136,6 +161,20 @@ function Entry({ item: s, restore }: { item: Snapshot; restore: (s: Snapshot, n:
       </label>
       <button className="btn small" onClick={() => restore(s, n)}>
         {tr('恢复记录')}
+      </button>
+      <button
+        className="link"
+        style={{ marginInlineStart: 14 }}
+        aria-pressed={!!s.favorite}
+        onClick={toggle}
+      >
+        {s.favorite
+          ? locale === 'en'
+            ? '★ Unfavorite'
+            : '★ 取消收藏'
+          : locale === 'en'
+            ? '☆ Favorite'
+            : '☆ 收藏实验'}
       </button>
     </article>
   )

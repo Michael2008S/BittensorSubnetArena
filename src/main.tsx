@@ -9,7 +9,7 @@ import { ContestPage } from './ContestPage'
 import { Home } from './Home'
 import { ValidatorGame } from './ValidatorGame'
 import { Career } from './MinerCareer'
-import { Archive, version, validSnapshot, type Snapshot } from './Archive'
+import { retain, Archive, version, validSnapshot, type Snapshot } from './Archive'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -92,7 +92,7 @@ function load() {
     )
       return defaults
     return {
-      snapshots: Array.isArray(data.snapshots) ? data.snapshots.filter(validSnapshot).slice(0, 12) : [],
+      snapshots: Array.isArray(data.snapshots) ? retain(data.snapshots.filter(validSnapshot)) : [],
       game: { ...g, subnet: [0, 1, 2].includes(g.subnet) ? g.subnet : 0 },
       saved: data.saved.filter((s) => s && typeof s.name === 'string' && validRules(s.rules)),
       history: Array.isArray(data.history) ? data.history.filter(validRules).slice(0, 2) : [],
@@ -398,7 +398,7 @@ function App() {
     addSnapshot(item)
   }
   function addSnapshot(item: Snapshot) {
-    setSnapshots((old) => [item, ...old].slice(0, 12))
+    setSnapshots((old) => retain([item, ...old]))
   }
   function restore(s: Snapshot, n: number) {
     restoring.current = n === rounds && !finished
@@ -635,7 +635,18 @@ function App() {
       )}
       {popup === 'archive' && (
         <Modal title={tr('实验历史')} onClose={close}>
-          <Archive canSave={!!frame} add={addSnapshot} items={snapshots} save={record} restore={restore} />
+          <Archive
+            toggle={(item) =>
+              setSnapshots((old) =>
+                retain(old.map((s) => (s === item ? { ...s, favorite: !s.favorite } : s))),
+              )
+            }
+            canSave={!!frame}
+            add={addSnapshot}
+            items={snapshots}
+            save={record}
+            restore={restore}
+          />
         </Modal>
       )}
       {popup === 'log' && (
