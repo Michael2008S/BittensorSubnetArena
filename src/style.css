@@ -2299,3 +2299,19 @@ details p {
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
+.career .panel {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  line-height: 1.65;
+  margin-top: 18px;
+}
+.career article {
+  border-top: 1px dashed #b7b8aa;
+  padding-top: 12px;
+}
+.career label {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}

@@ -5,11 +5,7 @@ import { Coin, Robot, Select } from './common'
 import { miners, rowFor, simulate, presets, tasks, type Player } from './engine'
 
 export const lessons = ['部署矿工', '执行任务', '优化模型', '担任验证者', '识别漏洞', '创建子网']
-const models = [
-  { name: 'Swift', accuracy: 76, ms: 130, cost: 22, price: 120 },
-  { name: 'Atlas', accuracy: 92, ms: 430, cost: 48, price: 300 },
-  { name: 'Nova', accuracy: 86, ms: 260, cost: 30, price: 210 },
-]
+import { models } from './career'
 export interface Game {
   stage: number
   subnet: number
