@@ -152,6 +152,21 @@ async function verify() {
   assert.match(await page.getByLabel('赛后报告').innerText(), /原创答对率.*贡献匹配度/)
   await screenshot('completed')
   await page.locator('.winner').waitFor()
+  await page.setViewportSize({ width: 320, height: 830 })
+  await page.waitForTimeout(600)
+  await page.locator('.scene').screenshot({ path: 'test-results/medal.png' })
+  assert(
+    await page.locator('.winner').evaluate((el) => {
+      const a = el.getBoundingClientRect()
+      return [...document.querySelectorAll('.scene .sprite,.scene .nameplate,.scene .validator img')].every(
+        (node) => {
+          const b = node.getBoundingClientRect()
+          return a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+        },
+      )
+    }),
+  )
+  await page.setViewportSize({ width: 1366, height: 900 })
   const exportEvent = page.waitForEvent('download')
   await click('导出模拟数据')
   const file = await exportEvent
