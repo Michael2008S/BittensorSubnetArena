@@ -1,3 +1,4 @@
+import { validFormula } from './formula.ts'
 import { assess } from './scoring.ts'
 import { apportion, distribute } from './rewards.ts'
 export { eligible } from './rewards.ts'
@@ -8,6 +9,7 @@ export const factors = ['准确率', '响应速度', '成本效率', '覆盖率'
 export const payoutNames = ['按得分比例', '高分优先', '赢家通吃'] as const
 export const tasks = ['知识问答', '实时推理', '批量分类'] as const
 export interface Rules {
+  formula?: string
   subnet?: string
   emblem?: number
   weights: number[]
@@ -26,6 +28,7 @@ export interface Rules {
   task: number
 }
 export const standard: Rules = {
+  formula: '',
   subnet: '',
   emblem: 0,
   weights: [50, 20, 10, 20],
@@ -64,6 +67,7 @@ export function ruleName(rules: Rules, saved: Scheme[]) {
 export function validRules(r: Rules) {
   return (
     !!r &&
+    validFormula(r.formula) &&
     (r.subnet === undefined || (typeof r.subnet === 'string' && r.subnet.length <= 20)) &&
     (r.emblem === undefined || (Number.isInteger(r.emblem) && r.emblem >= 0 && r.emblem < miners.length)) &&
     (r.requireAll === undefined || typeof r.requireAll === 'boolean') &&
@@ -254,6 +258,7 @@ export function factorialExperiment(environment: Rules, count: 1 | 100) {
   return ['仅准确率', '加覆盖率', '加抽查', '两者同时'].map((label, index) => {
     const rules = {
       ...environment,
+      formula: '',
       weights: index % 2 ? [65, 0, 0, 35] : [100, 0, 0, 0],
       audit: index >= 2 ? 50 : 0,
     }
