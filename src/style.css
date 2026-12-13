@@ -2816,3 +2816,20 @@ html[lang='en'] .compare-row > * {
 .league .mine {
   background: #fff1ba;
 }
+.league fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 14px;
+}
+.league fieldset > .select {
+  max-width: 100%;
+}
+.league fieldset > .select select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}

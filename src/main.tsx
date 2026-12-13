@@ -1,3 +1,5 @@
+import { connected } from './Community'
+import { SubnetLeague } from './SubnetLeague'
 import { localizedList } from './i18n.ts'
 import { tr, locale, switchLanguage } from './i18n.ts'
 import { FormulaEditor } from './FormulaEditor'
@@ -221,6 +223,7 @@ function Workshop({
         </button>
       </div>
       <SharePanel rules={rules} change={change} />
+      {connected && <SubnetLeague rules={rules} change={change} />}
       {message && <p role="status">{message}</p>}
       {saved.length > 0 && (
         <div className="panel collection">
