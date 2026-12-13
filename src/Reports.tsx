@@ -38,6 +38,10 @@ export function Details({ frame, id, rules }: { frame?: Frame; id: number; rules
           <dl>
             {[
               ['答对 / 作答 / 总题量', row.correct + ' / ' + row.answered + ' / 10'],
+              [
+                '本轮人数 / 人均奖励',
+                row.population + ' 人 / ' + (row.earned / row.population).toFixed(2) + ' 点',
+              ],
               ['准确率', row.accuracy + '%'],
               ['覆盖率', row.coverage + '%'],
               ['响应时间', row.ms + ' ms'],
@@ -338,6 +342,16 @@ export function Debrief({
         {gap ? '领先 ' + gap + ' 分' : '按末轮得分、策略编号依次破同分'}。两组分别被判罚 {winner.hits} 和{' '}
         {second.hits} 次。
       </p>
+      {rules.dynamic && (
+        <details>
+          <summary>人口变化 · 第 1 轮 → 第 100 轮</summary>
+          {miners.map(({ name }, id) => (
+            <p key={name}>
+              {name}　{rowFor(frames[0], id).population} → {rowFor(final, id).population} 人
+            </p>
+          ))}
+        </details>
+      )}
       <p>
         验证共消耗 {final.auditSpend} 点，累计增加 {final.auditDelay} ms 模拟延迟，误罚{' '}
         {final.falsePenalties} 次。

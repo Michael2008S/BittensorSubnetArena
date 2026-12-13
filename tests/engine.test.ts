@@ -186,3 +186,21 @@ test('audit funding caps checks and error rates affect penalties', () => {
   }
   assert(!validRules({ ...r, miss: -1 }))
 })
+test('migration uses per-capita rewards after every ten rounds and conserves population', () => {
+  const fixed = simulate(presets[1].rules)
+  const dynamic = simulate({ ...presets[1].rules, dynamic: true })
+  assert.deepEqual(dynamic.slice(0, 10), fixed.slice(0, 10))
+  assert(rowFor(dynamic[10], 3).population > 50)
+  assert.notEqual(dynamic[99].outputRate, fixed[99].outputRate)
+  for (const f of dynamic) {
+    assert.equal(
+      f.rows.reduce((n, row) => n + row.population, 0),
+      300,
+    )
+    assert(f.rows.every((row) => row.population >= 1))
+    assert.equal(
+      f.rows.reduce((n, row) => n + row.earned, 0),
+      100,
+    )
+  }
+})

@@ -53,6 +53,7 @@ export const payoutNames = ['按得分比例', '高分优先', '赢家通吃'] a
 export const tasks = ['知识问答', '实时推理', '批量分类'] as const
 export interface Rules {
   weights: number[]
+  dynamic?: boolean
   auditBudget?: number
   falseAlarm?: number
   miss?: number
@@ -65,6 +66,7 @@ export interface Rules {
 }
 export const standard: Rules = {
   weights: [50, 20, 10, 20],
+  dynamic: false,
   auditBudget: 36,
   falseAlarm: 0,
   miss: 0,
@@ -96,6 +98,7 @@ export function ruleName(rules: Rules, saved: Scheme[]) {
 export function validRules(r: Rules) {
   return (
     !!r &&
+    (r.dynamic === undefined || typeof r.dynamic === 'boolean') &&
     Array.isArray(r.weights) &&
     r.weights.length === 4 &&
     r.weights.every((v) => Number.isInteger(v) && v >= 0 && v <= 100) &&
@@ -152,6 +155,7 @@ export interface Player {
   cost: number
 }
 export interface Row {
+  population: number
   id: number
   correct: number
   answered: number
@@ -248,6 +252,7 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
     efficiency = 0
   const contribution = ids.map(() => 0)
   const population = ids.map((id) => (id === 6 ? 50 : id < 3 ? 100 - r.risk : r.risk))
+  const windowIncome = ids.map(() => 0)
   let auditSpend = 0,
     auditDelay = 0,
     falsePenalties = 0
@@ -271,6 +276,7 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
       .map((row) => {
         const { id, hit } = row
         const earned = rewards[id]
+        windowIncome[id] += earned
         totals[id] += earned
         if (hit) hits[id]++
         if (id >= 3 && id < 6) riskReward += earned
@@ -278,13 +284,34 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
         efficiency += ((row.speed + row.saving) * earned) / 2
         spend += row.cost * row.answered * population[id]
         contribution[id] += row.quality * population[id]
-        return { ...row, earned, total: totals[id], hits: hits[id], rank: 0, move: 0 }
+        return {
+          ...row,
+          population: population[id],
+          earned,
+          total: totals[id],
+          hits: hits[id],
+          rank: 0,
+          move: 0,
+        }
       })
       .sort((a, b) => b.total - a.total || b.score - a.score || a.id - b.id)
     result.forEach((row, i) => {
       row.rank = i + 1
       row.move = round === 1 ? 0 : previous.indexOf(row.id) - i
     })
+    // Migrate after settlement, so recorded sizes describe the round that earned the rewards.
+    if (r.dynamic && round % 10 === 0) {
+      const rates = windowIncome.slice(0, 6).map((earned, i) => earned / population[i])
+      const average = windowIncome.slice(0, 6).reduce((a, b) => a + b, 0) / 300
+      const target = rates.indexOf(Math.max(...rates))
+      rates.forEach((rate, i) => {
+        if (rate >= average || i === target) return
+        const moved = Math.min(population[i] - 1, Math.ceil(population[i] * 0.1))
+        population[i] -= moved
+        population[target] += moved
+      })
+      windowIncome.fill(0)
+    }
     previous = result.map((row) => row.id)
     const budget = round * pool
     const useful = contribution.reduce((s, x) => s + x, 0)

@@ -291,6 +291,21 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
         ))}
       </details>
       <label>
+        策略人口
+        <Select
+          title="策略人口"
+          labels={['固定人口', '动态迁移']}
+          value={Number(r.dynamic ?? false)}
+          onChange={(v) => change({ ...r, dynamic: Boolean(v) })}
+        />
+        {r.dynamic && (
+          <small>
+            每 10 轮，人均奖励低于平均的策略有 10% 矿工转向人均奖励最高的策略，向上取整，每组至少留 1
+            人。风险占比只决定初始人数。
+          </small>
+        )}
+      </label>
+      <label>
         随机种子
         <span className="inline">
           <button
