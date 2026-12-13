@@ -1,3 +1,4 @@
+import { ChainLab } from './ChainLab'
 import { connected } from './Community'
 import { SubnetLeague } from './SubnetLeague'
 import { localizedList } from './i18n.ts'
@@ -49,7 +50,7 @@ import {
 
 const pages = localizedList(() => [tr('学习闯关'), tr('模拟竞技场'), tr('机制工坊')])
 const icons = [Gamepad2, Swords, Blocks]
-const pageKeys = ['learn', 'simulate', 'build', 'miner', 'validator', 'home', 'daily']
+const pageKeys = ['learn', 'simulate', 'build', 'miner', 'validator', 'home', 'daily', 'chain']
 const currentPage = () => {
   const i = pageKeys.indexOf(location.hash.slice(1))
   return i < 0 ? 5 : i
@@ -540,7 +541,9 @@ function App() {
             edit={() => go(2)}
           />
         )}
-        {page === 6 ? (
+        {page === 7 ? (
+          <ChainLab />
+        ) : page === 6 ? (
           <ContestPage saved={saved} guide={guide} />
         ) : page === 5 ? (
           <Home go={go} />

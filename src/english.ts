@@ -1,4 +1,5 @@
 export const english: Record<string, string> = {
+  子网观测: 'Subnet replay',
   '已核对并导入 ': 'Verified and imported ',
   ' 轮记录。': ' rounds.',
   '导入失败，请使用本版本导出的完整 JSON 文件（最大 2 MB）。':

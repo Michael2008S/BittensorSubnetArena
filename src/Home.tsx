@@ -43,6 +43,9 @@ export function Home({ go }: { go: (page: number) => void }) {
         ))}
       </div>
       <div className="role-actions">
+        <button className="btn" onClick={() => go(7)}>
+          {tr('子网观测')}
+        </button>
         <button className="btn" onClick={() => go(6)}>
           {tr('每日挑战')}
           {connected ? ' · League' : ''}
