@@ -294,3 +294,59 @@ export function Forecast({ f }: { f: Frame }) {
     </section>
   )
 }
+
+export function Debrief({
+  frames,
+  rules,
+  compare,
+  replay,
+  edit,
+}: {
+  frames: Frame[]
+  rules: Rules
+  compare: () => void
+  replay: () => void
+  edit: () => void
+}) {
+  const final = frames.at(-1)!
+  const [winner, second] = final.rows
+  const gap = winner.total - second.total
+  const lead = frames.filter((f) => rowFor(f, winner.id).earned > rowFor(f, second.id).earned).length
+  const advice =
+    final.riskShare > 10
+      ? '试着提高覆盖率权重或抽查率，再比较风险奖励。'
+      : final.concentration > 40 && rules.payout !== 0
+        ? '试试按得分比例分配，观察冠军份额能否下降。'
+        : '试试改变风险群体比例，检查规则在不同人群下的表现。'
+  return (
+    <section className="panel debrief" aria-label="赛后报告">
+      <h2>
+        赛后报告 · {miners[winner.id].name} {gap ? '夺冠' : '同分列首'}
+      </h2>
+      <p>
+        {frames.length} 轮中，{miners[winner.id].name} 有 {lead} 轮获得的积分高于 {miners[second.id].name}。
+        累计 {winner.total} 对 {second.total} 分，
+        {gap ? '领先 ' + gap + ' 分' : '按末轮得分、策略编号依次破同分'}。两组分别被判罚 {winner.hits} 和{' '}
+        {second.hits} 次。
+      </p>
+      <p>
+        原创答对率 {percent(final.outputRate)} · 贡献匹配度 {percent(final.alignment)} · 每百推理成本答对{' '}
+        {final.perCost.toFixed(2)} 题
+      </p>
+      <p className="muted">
+        风险策略获得 {percent(final.riskShare)} 奖励，冠军占 {percent(final.concentration)}。{advice}
+      </p>
+      <div>
+        <button className="btn small" onClick={edit}>
+          调整规则
+        </button>
+        <button className="btn small" onClick={compare}>
+          比较方案
+        </button>
+        <button className="btn small" onClick={replay}>
+          再来一局
+        </button>
+      </div>
+    </section>
+  )
+}

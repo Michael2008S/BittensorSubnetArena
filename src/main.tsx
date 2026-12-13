@@ -20,7 +20,7 @@ import '@fontsource-variable/space-grotesk'
 import './style.css'
 import { Board, Events, Playback, Rankings } from './Arena'
 import { Advanced, Coin, Config, Modal } from './common'
-import { Compare, Details, Forecast, Guide } from './Reports'
+import { Debrief, Compare, Details, Forecast, Guide } from './Reports'
 import { Learn, initialGame, type Game } from './Learn'
 import {
   miners,
@@ -380,6 +380,19 @@ function App() {
               跟着教程玩 →
             </button>
           </div>
+        )}
+        {page === 1 && finished && (
+          <Debrief
+            frames={frames}
+            rules={rules}
+            compare={() => modal('compare')}
+            replay={() => {
+              start(true)
+              setRound(1)
+              run(true)
+            }}
+            edit={() => go(2)}
+          />
         )}
         {page === 1 ? (
           <div className="dashboard">

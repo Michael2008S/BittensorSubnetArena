@@ -2269,3 +2269,13 @@ details p {
   gap: 6px;
   font-size: 14px;
 }
+.debrief {
+  margin-bottom: 20px;
+  line-height: 1.6;
+  background: #effbf5;
+}
+.debrief > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

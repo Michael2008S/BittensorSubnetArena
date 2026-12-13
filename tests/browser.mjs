@@ -135,6 +135,7 @@ async function verify() {
   await click('继续模拟')
   await btn('重新模拟').waitFor({ timeout: 16000 })
   assert.equal(await num(), 100)
+  assert.match(await page.getByLabel('赛后报告').innerText(), /原创答对率.*贡献匹配度/)
   await screenshot('completed')
   await page.locator('.winner').waitFor()
   const exportEvent = page.waitForEvent('download')
