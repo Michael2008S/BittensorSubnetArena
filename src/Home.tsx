@@ -1,3 +1,4 @@
+import { connected } from './Community'
 import { localizedList } from './i18n.ts'
 import { tr } from './i18n.ts'
 import { robots, validator, landscape } from './art'
@@ -44,6 +45,7 @@ export function Home({ go }: { go: (page: number) => void }) {
       <div className="role-actions">
         <button className="btn" onClick={() => go(6)}>
           {tr('每日挑战')}
+          {connected ? ' · League' : ''}
         </button>
         <button className="btn primary" onClick={() => go(0)}>
           {tr('新手教程')}

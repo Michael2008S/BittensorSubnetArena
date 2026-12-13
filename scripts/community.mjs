@@ -36,7 +36,10 @@ export function community(filename) {
  CREATE INDEX IF NOT EXISTS by_day ON results(version,day);
  CREATE TABLE IF NOT EXISTS sessions(digest TEXT PRIMARY KEY, player INTEGER REFERENCES players(id),expires INTEGER);
  `)
-  const game = readFileSync(new URL('../Subnet-Arena.html', import.meta.url))
+  const game = readFileSync(new URL('../Subnet-Arena.html', import.meta.url), 'utf8').replace(
+    '<head>',
+    '<head><meta name="arena-community" content="1">',
+  )
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')

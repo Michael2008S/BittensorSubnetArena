@@ -1,3 +1,4 @@
+import { Community, connected } from './Community'
 import { tr } from './i18n.ts'
 import { useState, useEffect } from 'react'
 import { Config, Select } from './common'
@@ -157,6 +158,7 @@ function Daily({ day, guide, saved }: Props & { day: string }) {
         </section>
         <Stages rules={rules} />
       </div>
+      {connected && <Community rules={result?.rules} day={day} />}
     </div>
   )
 }

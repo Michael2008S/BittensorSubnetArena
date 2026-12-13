@@ -2774,3 +2774,45 @@ html[lang='en'] .compare-row > * {
     min-height: 32px;
   }
 }
+.league {
+  margin: 20px 0;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.league-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.league input {
+  max-width: 100%;
+  border: 1px solid #959594;
+  border-radius: 8px;
+  padding: 9px;
+}
+.league .note input {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+.league table {
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.league td,
+.league th {
+  padding: 10px 4px;
+  border-bottom: 1px solid #ddd;
+  overflow-wrap: anywhere;
+}
+.league td:last-child,
+.league th:last-child {
+  text-align: right;
+}
+.league .mine {
+  background: #fff1ba;
+}
