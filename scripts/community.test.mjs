@@ -50,6 +50,26 @@ test('two players, server-side scoring, daily uniqueness and account recovery', 
     assert(list[0].score >= list[1].score)
     assert(list.every((r) => r.days === 1 && r.stars === Number(r.score >= 70)))
   }
+  const rules = {
+    ...standard,
+    subnet: 'Trial',
+    reward: 220,
+    requireAll: true,
+    formula: 'acc * cover / 100',
+  }
+  await a('publish', { version, rules: { ...rules, formula: 'unknown' } }, 400)
+  await a('publish', { version, rules })
+  assert.equal((await a('publish', { version, rules })).published, false)
+  const [subnet] = await b('subnets')
+  assert.deepEqual(subnet.rules, rules)
+  const choice = { version, id: subnet.id, model: 2 }
+  await b('enter', { ...choice, points: 999 }, 400)
+  const trial = await b('enter', choice)
+  assert.deepEqual(await a('enter', choice), trial)
+  await b('enter', choice)
+  const entries = await b('subnets/' + subnet.id)
+  assert.equal(entries.length, 2)
+  assert(entries.every((row) => row.points === trial.points))
   await a('logout', {})
   await a('compete', entry, 401)
   await a('login', { recovery: 'x' }, 401)

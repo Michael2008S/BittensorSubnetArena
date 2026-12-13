@@ -3,7 +3,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { standard, validRules } from '../src/engine.ts'
+import { models } from '../src/career.ts'
+import { simulate, rowFor, standard, validRules } from '../src/engine.ts'
 import { contestVersion, todayHK, daily, scoreMechanism } from '../src/contest.ts'
 
 const token = () => randomBytes(32).toString('hex')
@@ -30,6 +31,8 @@ export function community(filename) {
   db.exec(`
  PRAGMA busy_timeout=3000;
  CREATE TABLE IF NOT EXISTS players(id INTEGER PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE, recovery TEXT UNIQUE);
+ CREATE TABLE IF NOT EXISTS subnets(id INTEGER PRIMARY KEY, owner INTEGER REFERENCES players(id),version TEXT, rules TEXT, UNIQUE(owner,version,rules));
+ CREATE TABLE IF NOT EXISTS matches(subnet INTEGER REFERENCES subnets(id),player INTEGER REFERENCES players(id),model INTEGER,points INTEGER,PRIMARY KEY(subnet,player));
  CREATE TABLE IF NOT EXISTS results (
  player INTEGER REFERENCES players(id), version TEXT, day TEXT, score INTEGER, policy TEXT,
  PRIMARY KEY(player,version,day));
@@ -58,6 +61,25 @@ export function community(filename) {
         )
         .get(session, Date.now())
       const day = todayHK()
+      if (req.method === 'GET' && path === '/api/subnets') {
+        const rows = db
+          .prepare(
+            'SELECT s.id,name,rules FROM subnets s JOIN players p ON p.id=s.owner WHERE version=? ORDER BY s.id DESC LIMIT 50',
+          )
+          .all(contestVersion)
+        return reply(rows.map((row) => ({ ...row, rules: JSON.parse(row.rules) })))
+      }
+      const match = path.match(/^\/api\/subnets\/(\d+)$/)
+      if (req.method === 'GET' && match) {
+        return reply(
+          db
+            .prepare(
+              `SELECT p.name,m.model,m.points FROM matches m JOIN players p ON p.id=m.player
+          JOIN subnets s ON s.id=m.subnet WHERE s.version=? AND s.id=? ORDER BY points DESC,name LIMIT 100`,
+            )
+            .all(contestVersion, Number(match[1])),
+        )
+      }
       if (req.method === 'GET' && path === '/api/rankings') {
         const rank = (prefix) =>
           db
@@ -121,6 +143,39 @@ export function community(filename) {
       }
       requireInput(user, 401)
       requireInput(body.version === contestVersion, 409)
+      if (path === '/api/publish') {
+        const rules = body.rules
+        requireInput(
+          validRules(rules) &&
+            rules.subnet?.trim() &&
+            Object.keys(rules).every((k) => Object.hasOwn(standard, k)),
+        )
+        const encoded = JSON.stringify({ ...standard, ...rules })
+        const published = db
+          .prepare('INSERT INTO subnets(owner,version,rules) VALUES(?,?,?) ON CONFLICT DO NOTHING')
+          .run(user.id, contestVersion, encoded)
+        return reply({ published: !!published.changes })
+      }
+      if (path === '/api/enter') {
+        const { id, model } = body
+        requireInput(
+          Object.keys(body).length === 3 &&
+            Number.isSafeInteger(id) &&
+            Number.isInteger(model) &&
+            models[model],
+        )
+        const subnet = db
+          .prepare('SELECT rules FROM subnets WHERE version=? AND id=?')
+          .get(contestVersion, id)
+        requireInput(subnet, 404)
+        const frames = simulate(JSON.parse(subnet.rules), 100, models[model])
+        const points = rowFor(frames.at(-1), 6).total
+        db.prepare(
+          `INSERT INTO matches(subnet,player,model,points) VALUES(?,?,?,?)
+          ON CONFLICT(subnet,player) DO UPDATE SET model=excluded.model,points=excluded.points WHERE excluded.points>matches.points`,
+        ).run(id, user.id, model, points)
+        return reply({ points })
+      }
       if (path === '/api/compete') {
         requireInput(body.day === day, 409)
         requireInput(
