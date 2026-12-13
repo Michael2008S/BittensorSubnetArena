@@ -239,6 +239,13 @@ function Workshop({
 
 function App() {
   const [page, setPage] = useState(currentPage)
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 870px)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 870px)')
+    const resized = () => setMobile(query.matches)
+    query.addEventListener('change', resized)
+    return () => query.removeEventListener('change', resized)
+  }, [])
   const [game, setGame] = useState<Game>(initial.game)
   const [saved, setSaved] = useState(initial.saved)
   const [snapshots, setSnapshots] = useState(initial.snapshots)
@@ -512,6 +519,7 @@ function App() {
         ) : page === 1 ? (
           <div className="dashboard">
             <Board
+              mobile={mobile}
               rules={rules}
               frames={frames}
               round={round}
@@ -529,7 +537,7 @@ function App() {
                 modal('advanced')
               }}
             >
-              <Playback {...controls} />
+              {!mobile && <Playback {...controls} />}
             </Config>
             <Rankings frame={frame} miner={modal} compare={() => modal('compare')} download={download} />
             <Events

@@ -2635,3 +2635,8 @@ details p {
 .weights:has(input:disabled) {
   opacity: 0.6;
 }
+.board:not(.expanded) .playback {
+  margin: 12px 12px 0;
+  grid-template-columns: minmax(0, 1fr) 46px 62px;
+  gap: 8px;
+}

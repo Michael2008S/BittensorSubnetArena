@@ -104,6 +104,7 @@ export function Playback({ running, finished, started, speed, setSpeed, play, st
 }
 
 interface BoardProps {
+  mobile: boolean
   rules: Rules
   frames: Frame[]
   round: number
@@ -111,7 +112,7 @@ interface BoardProps {
   guide: () => void
   controls: Controls
 }
-export function Board({ rules, frames, round, miner, guide, controls }: BoardProps) {
+export function Board({ mobile, rules, frames, round, miner, guide, controls }: BoardProps) {
   const [expanded, expand] = useState(false)
   const [compact, setCompact] = useState(window.innerWidth < 620)
   useEffect(() => {
@@ -325,6 +326,7 @@ export function Board({ rules, frames, round, miner, guide, controls }: BoardPro
           </span>
         </button>
       </div>
+      {mobile && !expanded && <Playback {...controls} />}
       {controls.started && !expanded && (
         <div className="answer-key">
           <span>🟩 答对</span>

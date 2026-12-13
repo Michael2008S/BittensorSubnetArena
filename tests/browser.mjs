@@ -91,6 +91,9 @@ async function verify() {
     if ([1280, 900, 390, 320].includes(width)) await screenshot('arena-' + width)
   }
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('.board .playback').waitFor()
+  assert.equal(await btn('开始模拟').count(), 1)
+  assert((await btn('开始模拟').boundingBox()).y < 844)
   await click('对比实验')
   await screenshot('compare-phone')
   await click('关闭')
