@@ -217,3 +217,17 @@ test('custom reward budgets conserve integer points under every payout method', 
     }
   assert(!validRules({ ...standard, reward: 0 }))
 })
+test('admission is applied before winner selection and cannot exclude all miners', () => {
+  assert(!validRules({ ...standard, maxDelay: 50 }))
+  for (const payout of [0, 1, 2]) {
+    const f = simulate({ ...presets[1].rules, requireAll: true, maxDelay: 100, payout })
+    for (const frame of f) {
+      assert.equal(rowFor(frame, 3).earned, 0)
+      assert.equal(
+        frame.rows.reduce((s, x) => s + x.earned, 0),
+        100,
+      )
+      for (const x of frame.rows) if (x.ms > 100) assert.equal(x.earned, 0)
+    }
+  }
+})

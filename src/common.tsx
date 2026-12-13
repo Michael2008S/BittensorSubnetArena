@@ -291,6 +291,26 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
         ))}
       </details>
       <label>
+        <input
+          type="checkbox"
+          checked={!!r.requireAll}
+          onChange={(e) => change({ ...r, requireAll: e.target.checked })}
+        />{' '}
+        只奖励完整作答
+      </label>
+      <label>
+        奖励准入延迟上限 · {r.maxDelay ?? 1000} ms
+        <input
+          type="range"
+          min="100"
+          max="1000"
+          step="50"
+          aria-label="奖励准入延迟上限"
+          value={r.maxDelay ?? 1000}
+          onChange={(e) => change({ ...r, maxDelay: +e.target.value })}
+        />
+      </label>
+      <label>
         每轮奖励池 · {r.reward ?? 100} 点
         <input
           type="range"

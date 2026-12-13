@@ -53,6 +53,8 @@ export const payoutNames = ['按得分比例', '高分优先', '赢家通吃'] a
 export const tasks = ['知识问答', '实时推理', '批量分类'] as const
 export interface Rules {
   weights: number[]
+  requireAll?: boolean
+  maxDelay?: number
   reward?: number
   dynamic?: boolean
   auditBudget?: number
@@ -67,6 +69,8 @@ export interface Rules {
 }
 export const standard: Rules = {
   weights: [50, 20, 10, 20],
+  requireAll: false,
+  maxDelay: 1000,
   reward: 100,
   dynamic: false,
   auditBudget: 36,
@@ -100,6 +104,9 @@ export function ruleName(rules: Rules, saved: Scheme[]) {
 export function validRules(r: Rules) {
   return (
     !!r &&
+    (r.requireAll === undefined || typeof r.requireAll === 'boolean') &&
+    (r.maxDelay === undefined ||
+      (Number.isInteger(r.maxDelay) && r.maxDelay >= 100 && r.maxDelay <= 1000)) &&
     (r.reward === undefined || (Number.isInteger(r.reward) && r.reward >= 10 && r.reward <= 1000)) &&
     (r.dynamic === undefined || typeof r.dynamic === 'boolean') &&
     Array.isArray(r.weights) &&
@@ -244,6 +251,10 @@ function assess(r: Rules, round: number, id: number, hit: boolean, player?: Play
   return { id, answered, correct, accuracy, coverage, speed, saving, ms, cost, score, hit, quality }
 }
 
+export function eligible(r: Rules, row: { answered: number; ms: number }) {
+  return (!r.requireAll || row.answered === 10) && row.ms <= (r.maxDelay ?? 1000)
+}
+
 export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
   const reward = r.reward ?? pool
   const ids = miners.map((_, i) => i)
@@ -269,13 +280,18 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
     auditDelay += checks.delay
     falsePenalties += [...checks.penalties].filter((i) => i < 3 || i === 6).length
     const rows = ids.map((i) => assess(r, round, i, checks.penalties.has(i), i === 6 ? player : undefined))
-    const best = Math.max(...rows.map((row) => row.score))
+    const qualified = rows.filter((row) => eligible(r, row))
+    const best = Math.max(...qualified.map((row) => row.score))
     const shares = rows.map(({ score, id }) => {
+      if (!eligible(r, rows[id])) return 0
       const size = population[id]
       const value = r.payout === 2 ? Number(score === best) : r.payout === 1 ? score ** 4 : score
       return value * size
     })
-    const rewards = apportion(shares, reward)
+    const rewards = apportion(
+      shares.some(Boolean) ? shares : rows.map((row) => (eligible(r, row) ? population[row.id] : 0)),
+      reward,
+    )
     const result = rows
       .map((row) => {
         const { id, hit } = row

@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, ShieldCheck } from 'lucide-react'
 import { Coin, Robot, Select } from './common'
 import { percent, metrics } from './Arena'
 import {
+  eligible,
   miners,
   presets,
   rowFor,
@@ -68,6 +69,7 @@ export function Details({ frame, id, rules }: { frame?: Frame; id: number; rules
             </p>
           </details>
           <p className="note">
+            {!eligible(rules, row) && <b>本轮未达到作答或延迟门槛，无奖励资格。</b>}
             {row.hit ? '本轮未通过隐藏测试，得分降至原始分的 10%。' : '本轮没有受到隐藏测试扣分。'}按「
             {payoutNames[rules.payout]}」分配奖励，排名按累计积分计算。
           </p>
@@ -107,7 +109,9 @@ export function Guide({ rules: r }: { rules: Rules }) {
         %，预算限制前至少发起一次检查的概率 {percent(100 * (1 - (1 - r.audit / 100) ** r.validators))}。
       </p>
       <p>
-        「{payoutNames[r.payout]}」{['按得分', '按得分的四次方放大差距', '只给本轮最高分的策略'][r.payout]}
+        只有响应不超过 {r.maxDelay ?? 1000} ms{r.requireAll ? ' 且答满 10 题' : ''}{' '}
+        的策略可以分配奖励。全部提交仍计入产出与验证开销。 「{payoutNames[r.payout]}」
+        {['按得分', '按得分的四次方放大差距', '只给本轮最高分的策略'][r.payout]}
         ，再按各类矿工的数量加权，整数余量按小数部分从大到小补齐。每个角色代表同类矿工，积分为该类总数。
       </p>
       <h3>怎样读懂指标</h3>
