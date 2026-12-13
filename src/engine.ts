@@ -293,6 +293,8 @@ export function factorialExperiment(environment: Rules, count: 1 | 100) {
   return [tr('仅准确率'), tr('加覆盖率'), tr('加抽查'), tr('两者同时')].map((label, index) => {
     const rules = {
       ...environment,
+      dynamic: false,
+      evolve: false,
       formula: '',
       weights: index % 2 ? [65, 0, 0, 35] : [100, 0, 0, 0],
       audit: index >= 2 ? 50 : 0,

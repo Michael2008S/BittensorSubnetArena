@@ -414,8 +414,8 @@ export const english: Record<string, string> = {
   再来一局: 'Play again',
   '四组对照 · 分开看覆盖率与抽查': 'Four-way test · Coverage and audits',
   沿用竞技场的: 'Arena scenario · ',
-  '环境与分配方式。对照时停用自定义公式。覆盖率权重从 0 调至 35%，剩余权重给准确率。抽查率从 0 调至 50%。每场 100 轮。':
-    '. Keep payout rules and disable custom formulas. Compare 0% and 35% coverage weight with the remaining weight on accuracy. Test 0% and 50% audits for 100 rounds each.',
+  '环境与分配方式。对照时固定各组人数和策略，停用自定义公式。覆盖率权重从 0 调至 35%，剩余权重给准确率。抽查率从 0 调至 50%。每场 100 轮。':
+    '. Keep group sizes, strategies and payout rules fixed. Disable custom formulas. Compare 0% and 35% coverage weight with the remaining weight on accuracy. Test 0% and 50% audits for 100 rounds each.',
   '每组 100 场均值，括号内为风险奖励范围，种子从 ':
     'Mean of 100 matches per policy. Risk ranges in parentheses. Seeds start at ',
   ' 递增，超过 9999 回到 1。': ' and wrap from 9999 to 1.',

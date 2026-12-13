@@ -168,6 +168,9 @@ test('challenge holds population, seed, task and validator count constant', () =
 test('factorial experiment isolates scoring and audit effects', () => {
   const results = factorialExperiment(standard, 1)
   assert.equal(results.length, 4)
+  for (const evolve of [false, true]) {
+    assert.deepEqual(factorialExperiment({ ...standard, dynamic: true, evolve }, 1), results)
+  }
   assert.equal(results[0].risk, simulate(presets[1].rules).at(-1)!.riskShare)
   assert.equal(results[3].risk, simulate(presets[2].rules).at(-1)!.riskShare)
   assert(results[0].risk > results[1].risk && results[1].risk > results[2].risk)
