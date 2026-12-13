@@ -2403,3 +2403,22 @@ details p {
     grid-row: 1/4;
   }
 }
+.score-card {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  line-height: 1.65;
+}
+.score-card article {
+  padding: 16px;
+  background: #e3f6ed;
+  border-radius: 12px;
+}
+.contest .config > label {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.contest .config > .btn {
+  margin-top: 16px;
+}

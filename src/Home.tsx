@@ -40,6 +40,9 @@ export function Home({ go }: { go: (page: number) => void }) {
         ))}
       </div>
       <div className="role-actions">
+        <button className="btn" onClick={() => go(6)}>
+          每日挑战
+        </button>
         <button className="btn primary" onClick={() => go(0)}>
           新手教程
         </button>
