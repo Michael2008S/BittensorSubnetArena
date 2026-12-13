@@ -3,7 +3,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { contestVersion, todayHK } from '../src/contest.ts'
+import { standard, validRules } from '../src/engine.ts'
+import { contestVersion, todayHK, daily, scoreMechanism } from '../src/contest.ts'
 
 const token = () => randomBytes(32).toString('hex')
 const hash = (value) => createHash('sha256').update(value).digest('hex')
@@ -29,6 +30,10 @@ export function community(filename) {
   db.exec(`
  PRAGMA busy_timeout=3000;
  CREATE TABLE IF NOT EXISTS players(id INTEGER PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE, recovery TEXT UNIQUE);
+ CREATE TABLE IF NOT EXISTS results (
+ player INTEGER REFERENCES players(id), version TEXT, day TEXT, score INTEGER, policy TEXT,
+ PRIMARY KEY(player,version,day));
+ CREATE INDEX IF NOT EXISTS by_day ON results(version,day);
  CREATE TABLE IF NOT EXISTS sessions(digest TEXT PRIMARY KEY, player INTEGER REFERENCES players(id),expires INTEGER);
  `)
   const game = readFileSync(new URL('../Subnet-Arena.html', import.meta.url))
@@ -50,6 +55,27 @@ export function community(filename) {
         )
         .get(session, Date.now())
       const day = todayHK()
+      if (req.method === 'GET' && path === '/api/rankings') {
+        const rank = (prefix) =>
+          db
+            .prepare(
+              `
+         SELECT name, SUM(score)/100.0 AS score, COUNT(*) AS days,
+         SUM(CASE WHEN score>=7000 THEN 1 ELSE 0 END) AS stars
+         FROM results JOIN players ON players.id=results.player
+         WHERE version=? AND day LIKE ?
+         GROUP BY player ORDER BY score DESC,name ASC LIMIT 100
+        `,
+            )
+            .all(contestVersion, prefix + '%')
+        return reply({
+          day,
+          version: contestVersion,
+          daily: rank(day),
+          season: rank(day.slice(0, 7)),
+          global: rank(''),
+        })
+      }
       if (req.method === 'GET' && path === '/api/me')
         return reply({ user: user ?? null, day, version: contestVersion })
       requireInput(req.method === 'POST', 404)
@@ -92,6 +118,30 @@ export function community(filename) {
       }
       requireInput(user, 401)
       requireInput(body.version === contestVersion, 409)
+      if (path === '/api/compete') {
+        requireInput(body.day === day, 409)
+        requireInput(
+          Object.keys(body).every((k) => ['version', 'day', 'weights', 'payout', 'audit'].includes(k)),
+        )
+        const { weights, payout, audit } = body
+        const policy = { weights, payout, audit }
+        const rules = { ...standard, ...policy }
+        requireInput(validRules(rules))
+        const result = scoreMechanism(daily(day), rules)
+        const saved = db
+          .prepare(
+            `
+          INSERT INTO results(player,version,day,score,policy) VALUES(?,?,?,?,?)
+          ON CONFLICT(player,version,day) DO UPDATE SET score=excluded.score,policy=excluded.policy
+          WHERE excluded.score>results.score
+        `,
+          )
+          .run(user.id, contestVersion, day, Math.round(result.score * 100), JSON.stringify(policy))
+        const best = db
+          .prepare('SELECT score FROM results WHERE player=? AND day=? AND version=?')
+          .get(user.id, day, contestVersion)
+        return reply({ score: result.score, best: best.score / 100, improved: !!saved.changes })
+      }
       requireInput(false, 404)
     } catch (err) {
       res.statusCode = err.status ?? (err instanceof SyntaxError ? 400 : 500)
