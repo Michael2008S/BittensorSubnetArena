@@ -291,6 +291,18 @@ export function Advanced({ rules: r, change }: { rules: Rules; change: (r: Rules
         ))}
       </details>
       <label>
+        每轮奖励池 · {r.reward ?? 100} 点
+        <input
+          type="range"
+          min="10"
+          max="1000"
+          step="10"
+          aria-label="每轮奖励池"
+          value={r.reward ?? 100}
+          onChange={(e) => change({ ...r, reward: +e.target.value })}
+        />
+      </label>
+      <label>
         策略人口
         <Select
           title="策略人口"

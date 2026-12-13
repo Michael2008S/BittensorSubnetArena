@@ -401,7 +401,12 @@ export function Events({
             ' 未通过抽查',
         }
       if (f.round % 3 === 0)
-        return { round: f.round, Icon: Swords, color: '#8156d9', text: '完成 10 题评测，发放 100 分' }
+        return {
+          round: f.round,
+          Icon: Swords,
+          color: '#8156d9',
+          text: '完成 10 题评测，发放 ' + f.rows.reduce((sum, row) => sum + row.earned, 0) + ' 分',
+        }
       return {
         round: f.round,
         Icon: ChevronsRight,

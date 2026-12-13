@@ -204,3 +204,16 @@ test('migration uses per-capita rewards after every ten rounds and conserves pop
     )
   }
 })
+test('custom reward budgets conserve integer points under every payout method', () => {
+  for (const reward of [10, 173, 1000])
+    for (const payout of [0, 1, 2]) {
+      for (const f of simulate({ ...standard, reward, payout, dynamic: true })) {
+        assert.equal(
+          f.rows.reduce((s, r) => s + r.total, 0),
+          reward * f.round,
+        )
+        assert.equal(f.concentration, (f.rows[0].total * 100) / (reward * f.round))
+      }
+    }
+  assert(!validRules({ ...standard, reward: 0 }))
+})

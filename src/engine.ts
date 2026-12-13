@@ -53,6 +53,7 @@ export const payoutNames = ['按得分比例', '高分优先', '赢家通吃'] a
 export const tasks = ['知识问答', '实时推理', '批量分类'] as const
 export interface Rules {
   weights: number[]
+  reward?: number
   dynamic?: boolean
   auditBudget?: number
   falseAlarm?: number
@@ -66,6 +67,7 @@ export interface Rules {
 }
 export const standard: Rules = {
   weights: [50, 20, 10, 20],
+  reward: 100,
   dynamic: false,
   auditBudget: 36,
   falseAlarm: 0,
@@ -98,6 +100,7 @@ export function ruleName(rules: Rules, saved: Scheme[]) {
 export function validRules(r: Rules) {
   return (
     !!r &&
+    (r.reward === undefined || (Number.isInteger(r.reward) && r.reward >= 10 && r.reward <= 1000)) &&
     (r.dynamic === undefined || typeof r.dynamic === 'boolean') &&
     Array.isArray(r.weights) &&
     r.weights.length === 4 &&
@@ -242,6 +245,7 @@ function assess(r: Rules, round: number, id: number, hit: boolean, player?: Play
 }
 
 export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
+  const reward = r.reward ?? pool
   const ids = miners.map((_, i) => i)
   if (player) ids.push(6)
   const totals = ids.map(() => 0)
@@ -271,7 +275,7 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
       const value = r.payout === 2 ? Number(score === best) : r.payout === 1 ? score ** 4 : score
       return value * size
     })
-    const rewards = apportion(shares, pool)
+    const rewards = apportion(shares, reward)
     const result = rows
       .map((row) => {
         const { id, hit } = row
@@ -313,7 +317,7 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
       windowIncome.fill(0)
     }
     previous = result.map((row) => row.id)
-    const budget = round * pool
+    const budget = round * reward
     const useful = contribution.reduce((s, x) => s + x, 0)
     // 1 - total variation distance between reward and useful contribution shares.
     const alignment =
