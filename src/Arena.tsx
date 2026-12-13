@@ -1,4 +1,4 @@
-import { localizedList } from './i18n.ts'
+import { locale, localizedList } from './i18n.ts'
 import { tr } from './i18n.ts'
 import { verifyRound } from './verification'
 import { useEffect, useState, type CSSProperties } from 'react'
@@ -401,10 +401,10 @@ export function Rankings({
         </div>
       </div>
       <div className="rank-row table-head">
-        <span>{tr('排名')}</span>
+        <span>{locale === 'en' ? '#' : tr('排名')}</span>
         <span>{tr('矿工')}</span>
-        <span>{tr('准确率')}</span>
-        <span>{tr('覆盖率')}</span>
+        <span title={tr('准确率')}>{locale === 'en' ? 'Acc.' : tr('准确率')}</span>
+        <span title={tr('覆盖率')}>{locale === 'en' ? 'Cover' : tr('覆盖率')}</span>
         <span>{tr('本轮得分')}</span>
         <span>{tr('累计奖励')}</span>
         <span />
@@ -478,7 +478,11 @@ export function Events({
           color: '#ee7051',
           text:
             miners[hits[0].id].name +
-            (hits.length === 1 ? '' : tr(' 等 ') + hits.length + tr(' 类')) +
+            (hits.length === 1
+              ? ''
+              : locale === 'en'
+                ? ' + ' + (hits.length - 1) + ' more'
+                : tr(' 等 ') + hits.length + tr(' 类')) +
             tr(' 未通过抽查'),
         }
       if (f.round % 3 === 0)

@@ -515,7 +515,7 @@ function App() {
               <b>
                 {tr('样例预演 · 第 ')}
                 {round}
-                {tr(' 轮')}
+                {locale === 'en' ? ' · ' : tr(' 轮')}
               </b>
               {tr('　播放和单步都会从第 1 轮开始。')}
             </span>

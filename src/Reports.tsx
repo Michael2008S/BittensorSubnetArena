@@ -1,3 +1,4 @@
+import { locale } from './i18n.ts'
 import { tr } from './i18n.ts'
 import ExperimentWorker from './experiment.worker?worker&inline'
 import { useEffect, useState } from 'react'
@@ -35,7 +36,7 @@ export function Details({ frame, id, rules }: { frame?: Frame; id: number; rules
       {row && frame ? (
         <>
           <h3>
-            {tr('第 ')}
+            {locale === 'en' ? 'Round ' : tr('第 ')}
             {frame.round}
             {tr(' 轮 · 累计排名 #')}
             {row.rank}
@@ -358,7 +359,7 @@ export function Forecast({ f }: { f: Frame }) {
       <p className="note">
         {tr('当前规则下，')}
         {miners[f.rows[0].id].name}
-        {tr(' 获得最多奖励。')}
+        {tr(' 获得最多奖励。')}{' '}
         {f.riskShare > 25
           ? tr('风险组获得超过四分之一的积分，可以尝试提高抽查率。')
           : f.concentration > 40
@@ -398,25 +399,36 @@ export function Debrief({
         {tr('赛后报告 · ')}
         {miners[winner.id].name} {gap ? tr('夺冠') : tr('同分列首')}
       </h2>
-      <p>
-        {frames.length}
-        {tr(' 轮中，')}
-        {miners[winner.id].name}
-        {tr(' 有 ')}
-        {lead}
-        {tr(' 轮获得的积分高于 ')}
-        {miners[second.id].name}
-        {tr('。 累计 ')}
-        {winner.total}
-        {tr(' 对 ')}
-        {second.total}
-        {tr(' 分，')}
-        {gap ? tr('领先 ') + gap + tr(' 分') : tr('按末轮得分、策略编号依次破同分')}
-        {tr('。两组分别被判罚 ')}
-        {winner.hits}
-        {tr(' 和')} {second.hits}
-        {tr(' 次。')}
-      </p>
+      {locale === 'en' ? (
+        <p>
+          {miners[winner.id].name} earned more than {miners[second.id].name} in {lead} of {frames.length}{' '}
+          rounds. Final totals were {winner.total} and {second.total} points.{' '}
+          {gap
+            ? 'Winning margin of ' + gap + ' points.'
+            : 'The tie was resolved by final score, then strategy ID.'}{' '}
+          They received {winner.hits} and {second.hits} penalties respectively.
+        </p>
+      ) : (
+        <p>
+          {frames.length}
+          {tr(' 轮中，')}
+          {miners[winner.id].name}
+          {tr(' 有 ')}
+          {lead}
+          {tr(' 轮获得的积分高于 ')}
+          {miners[second.id].name}
+          {tr('。 累计 ')}
+          {winner.total}
+          {tr(' 对 ')}
+          {second.total}
+          {tr(' 分，')}
+          {gap ? tr('领先 ') + gap + tr(' 分') : tr('按末轮得分、策略编号依次破同分')}
+          {tr('。两组分别被判罚 ')}
+          {winner.hits}
+          {tr(' 和')} {second.hits}
+          {tr(' 次。')}
+        </p>
+      )}
       {rules.dynamic && (
         <details>
           <summary>{tr('人口变化 · 第 1 轮 → 第 100 轮')}</summary>
@@ -448,7 +460,9 @@ export function Debrief({
         {tr('风险策略获得 ')}
         {percent(final.riskShare)}
         {tr(' 奖励，冠军占 ')}
-        {percent(final.concentration)}。{advice}
+        {percent(final.concentration)}
+        {locale === 'en' ? '. ' : '。'}
+        {advice}
       </p>
       <div>
         <button className="btn small" onClick={edit}>

@@ -2746,3 +2746,31 @@ html[lang='en'] .compare-row > * {
     font-size: 11px;
   }
 }
+.locale {
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .brand {
+    font-size: 23px;
+  }
+  .tools .icon {
+    padding: 3px;
+  }
+  .tools .coins {
+    font-size: 12px;
+  }
+}
+@media (max-width: 520px) {
+  .workshop .save {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workshop .save input,
+  .workshop .save button {
+    width: 100%;
+    margin: 0;
+  }
+  html[lang='en'] .factor {
+    min-height: 32px;
+  }
+}
