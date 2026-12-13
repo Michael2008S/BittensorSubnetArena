@@ -1,3 +1,4 @@
+import { evolve, type Strategy } from './evolution.ts'
 import { localizedList } from './i18n.ts'
 import { tr } from './i18n.ts'
 import { validFormula } from './formula.ts'
@@ -18,6 +19,7 @@ export interface Rules {
   requireAll?: boolean
   maxDelay?: number
   reward?: number
+  evolve?: boolean
   dynamic?: boolean
   auditBudget?: number
   falseAlarm?: number
@@ -37,6 +39,7 @@ export const standard: Rules = {
   requireAll: false,
   maxDelay: 1000,
   reward: 100,
+  evolve: false,
   dynamic: false,
   auditBudget: 36,
   falseAlarm: 0,
@@ -76,6 +79,7 @@ export function validRules(r: Rules) {
     (r.maxDelay === undefined ||
       (Number.isInteger(r.maxDelay) && r.maxDelay >= 100 && r.maxDelay <= 1000)) &&
     (r.reward === undefined || (Number.isInteger(r.reward) && r.reward >= 10 && r.reward <= 1000)) &&
+    (r.evolve === undefined || r.evolve === false || (r.evolve === true && r.dynamic === true)) &&
     (r.dynamic === undefined || typeof r.dynamic === 'boolean') &&
     Array.isArray(r.weights) &&
     r.weights.length === 4 &&
@@ -116,6 +120,7 @@ export interface Player {
   cost: number
 }
 export interface Row {
+  strategy?: Strategy
   population: number
   id: number
   correct: number
@@ -167,13 +172,38 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
     falsePenalties = 0
   let spend = 0
   const size = population.reduce((a, b) => a + b, 0)
+  const strategies: Strategy[] = ids.map(() => 'base')
+  const losses = ids.map(() => 0)
   const frames: Frame[] = []
   for (let round = 1; round <= count; round++) {
-    const checks = verifyRound(r, round, ids)
+    const checks = verifyRound(
+      r,
+      round,
+      ids.filter((i) => population[i] > 0),
+    )
     auditSpend += checks.spend
     auditDelay += checks.delay
     falsePenalties += [...checks.penalties].filter((i) => i < 3 || i === 6).length
-    const rows = ids.map((i) => assess(r, round, i, checks.penalties.has(i), i === 6 ? player : undefined))
+    const rows = ids.map((i) =>
+      assess(r, round, i, checks.penalties.has(i), i === 6 ? player : undefined, strategies[i]),
+    )
+    if (r.evolve) {
+      for (const row of rows) {
+        if (!population[row.id])
+          Object.assign(row, {
+            answered: 0,
+            correct: 0,
+            accuracy: 0,
+            coverage: 0,
+            speed: 0,
+            saving: 0,
+            ms: 0,
+            cost: 0,
+            score: 0,
+            quality: 0,
+          })
+      }
+    }
     const rewards = distribute(r, rows, population, reward)
     const result = rows
       .map((row) => {
@@ -189,6 +219,7 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
         contribution[id] += row.quality * population[id]
         return {
           ...row,
+          ...(r.evolve ? { strategy: strategies[id] } : {}),
           population: population[id],
           earned,
           total: totals[id],
@@ -203,7 +234,9 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
       row.move = round === 1 ? 0 : previous.indexOf(row.id) - i
     })
     // Migrate after settlement, so recorded sizes describe the round that earned the rewards.
-    if (r.dynamic && round % 10 === 0) {
+    if (r.evolve && round % 10 === 0 && round < count) {
+      evolve(r, round - 9, [...frames.slice(-9).map((f) => f.rows), result], population, strategies, losses)
+    } else if (r.dynamic && !r.evolve && round % 10 === 0) {
       const rates = windowIncome.slice(0, 6).map((earned, i) => earned / population[i])
       const average = windowIncome.slice(0, 6).reduce((a, b) => a + b, 0) / 300
       const target = rates.indexOf(Math.max(...rates))

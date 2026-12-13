@@ -19,7 +19,7 @@ export function distribute(
   population: number[],
   reward: number,
 ) {
-  const qualified = rows.filter((row) => eligible(r, row))
+  const qualified = rows.filter((row) => population[row.id] > 0 && eligible(r, row))
   const best = Math.max(...qualified.map((row) => row.score))
   const shares = rows.map((row) => {
     const { score, id } = row

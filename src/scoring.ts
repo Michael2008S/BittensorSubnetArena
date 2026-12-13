@@ -1,8 +1,16 @@
+import type { Strategy } from './evolution.ts'
 import { compileFormula } from './formula.ts'
 import { perform } from './miners.ts'
 import type { Rules, Player } from './engine.ts'
-export function assess(r: Rules, round: number, id: number, hit: boolean, player?: Player) {
-  const { answered, correct, accuracy, coverage, ms, cost } = perform(r.seed, round, id, player)
+export function assess(
+  r: Rules,
+  round: number,
+  id: number,
+  hit: boolean,
+  player?: Player,
+  strategy?: Strategy,
+) {
+  const { answered, correct, accuracy, coverage, ms, cost } = perform(r.seed, round, id, player, strategy)
   const speed = Math.max(0, 100 - ms / (r.task === 1 ? 5 : 10))
   const saving = Math.max(0, 100 - cost * (r.task === 2 ? 1.8 : 1))
   const factors = [accuracy, speed, saving, coverage]

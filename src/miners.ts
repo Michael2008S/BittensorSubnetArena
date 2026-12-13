@@ -1,3 +1,4 @@
+import type { Strategy } from './evolution.ts'
 import { localizedList } from './i18n.ts'
 import { tr } from './i18n.ts'
 import { draw } from './draw.ts'
@@ -52,10 +53,16 @@ export const miners = localizedList(() => [
     info: tr('每题都在四个选项中随机猜测，几乎不花算力。'),
   },
 ])
-export function perform(seed: number, round: number, id: number, player?: Player) {
+export function perform(
+  seed: number,
+  round: number,
+  id: number,
+  player?: Player,
+  strategy: Strategy = 'base',
+) {
   const spec = player ?? miners[id]
   const rng = (k: number) => draw(seed, round, id * 200 + k)
-  const answered = id === 3 ? 2 : 10
+  const answered = id === 3 && strategy !== 'complete' ? 2 : 10
   function answers() {
     if (player) return Math.min(10, Math.floor(player.accuracy / 10 + rng(0)))
     switch (id) {
@@ -66,17 +73,25 @@ export function perform(seed: number, round: number, id: number, player?: Player
       case 2:
         return 6 + Number(rng(0) < 0.78) + Number(rng(1) < 0.36)
       case 3:
-        return 2
+        return strategy === 'complete'
+          ? 2 + Array.from({ length: 8 }, (_, k) => Number(rng(k) < 0.62)).reduce((a, b) => a + b, 0)
+          : 2
       case 4:
         return 6 + Math.floor(rng(0) * 4)
       default:
         return Array.from({ length: 10 }, (_, k) => Number(rng(k) < 0.25)).reduce((s, x) => s + x, 0)
     }
   }
-  const correct = answers()
+  const correct = Math.max(0, answers() - Number(strategy === 'compact' && rng(22) < 0.55))
   const accuracy = (100 * correct) / answered
   const coverage = 10 * answered
-  const ms = Math.round(spec.ms * (0.84 + rng(20) * 0.32))
-  const cost = Math.round(spec.cost * (0.9 + rng(21) * 0.2))
+  const ms = Math.round(
+    spec.ms *
+      (strategy === 'gpu' ? 0.55 : strategy === 'compact' ? 0.85 : strategy === 'complete' ? 1.6 : 1) *
+      (0.84 + rng(20) * 0.32),
+  )
+  const cost = Math.round(
+    spec.cost * (strategy === 'gpu' ? 1.45 : strategy === 'compact' ? 0.5 : 1) * (0.9 + rng(21) * 0.2),
+  )
   return { answered, correct, accuracy, coverage, ms, cost }
 }
