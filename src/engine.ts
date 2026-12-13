@@ -274,3 +274,17 @@ export function simulate(r: Rules, count = rounds, player?: Player): Frame[] {
 export function rowFor(frame: Frame, id: number) {
   return frame.rows.find((row) => row.id === id)!
 }
+
+// Only the mechanism is submitted. Participants cannot choose the evaluation population.
+export function evaluateChallenge({ weights, payout, audit }: Rules) {
+  return [40, 50, 60].map((risk, i) => {
+    const rules = { ...standard, weights, payout, audit, risk, seed: [173, 421, 903][i] }
+    const result = simulate(rules).at(-1)!
+    return {
+      risk,
+      share: result.riskShare,
+      winner: result.rows[0].id,
+      passed: result.rows[0].id === 0 && result.riskShare <= 10,
+    }
+  })
+}

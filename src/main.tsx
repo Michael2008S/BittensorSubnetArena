@@ -23,6 +23,7 @@ import { Advanced, Coin, Config, Modal } from './common'
 import { Debrief, Compare, Details, Forecast, Guide } from './Reports'
 import { Learn, initialGame, type Game } from './Learn'
 import {
+  evaluateChallenge,
   miners,
   rounds,
   ruleName,
@@ -107,7 +108,8 @@ function Workshop({
     setMessage('已保存「' + key + '」，可在竞技场的激励预设中选择。')
   }
   const final = useMemo(() => simulate(rules).at(-1)!, [rules])
-  const passes = final.rows[0].id === 0 && final.riskShare <= 10 && rules.task === 0
+  const evaluation = useMemo(() => (challenge ? evaluateChallenge(rules) : []), [challenge, rules])
+  const passes = evaluation.every((x) => x.passed)
   return (
     <div className="workshop">
       <div className="page-title">
@@ -122,9 +124,19 @@ function Workshop({
       </div>
       {challenge && (
         <p className="note">
+          第 6 关 · 固定问答评测，每组 100 轮、3
+          位验证者。只提交权重、分配方式和抽查率。下方自由预演独立计算。
+          {evaluation.map((x) => (
+            <span key={x.risk}>
+              <br />
+              风险人口 {x.risk}% · 冠军 {miners[x.winner].name} · 风险奖励 {x.share.toFixed(2)}% ·{' '}
+              {x.passed ? '通过' : '待改进'}
+            </span>
+          ))}
+          <br />
           {passes
             ? '已达到通关目标，应用到竞技场即可完成挑战。'
-            : '第 6 关 · 在知识问答中，让 Honest 排第一，风险奖励占比不超过 10%。试试增加覆盖率和抽查率。'}
+            : '每组均需 Honest 排第一，风险奖励占比不超过 10%。试试增加覆盖率和抽查率。'}
         </p>
       )}
       <div className="build-grid">
@@ -270,9 +282,7 @@ function App() {
     if (round === rounds) setRound(24)
   }
   function apply(r: Rules) {
-    const result = simulate(r).at(-1)!
-    const win =
-      page === 2 && game.stage === 5 && result.rows[0].id === 0 && result.riskShare <= 10 && r.task === 0
+    const win = page === 2 && game.stage === 5 && evaluateChallenge(r).every((x) => x.passed)
     change(r)
     setRound(24)
     go(1)
@@ -528,7 +538,7 @@ function App() {
       {popup === 'win' && (
         <Modal title="六关全部完成！" onClose={close}>
           <p>
-            你设计的问答子网让 Honest 在 100 轮后领先，风险策略获得的奖励不超过 10%。通关奖励 200
+            你设计的问答子网让 Honest 在三组评测中都领先，风险策略获得的奖励不超过 10%。通关奖励 200
             点已加入学习积分。
           </p>
           <button className="btn primary" onClick={close}>

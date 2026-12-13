@@ -1,6 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { adjust, pool, presets, rowFor, sameRules, simulate, standard, validRules } from '../src/engine.ts'
+import {
+  evaluateChallenge,
+  adjust,
+  pool,
+  presets,
+  rowFor,
+  sameRules,
+  simulate,
+  standard,
+  validRules,
+} from '../src/engine.ts'
 
 test('all presets and custom slider changes normalize exactly, including a single active factor', () => {
   for (const { rules } of presets) {
@@ -145,4 +155,12 @@ test('payout weights do not change task production or unit costs', () => {
     (100 * f.rows.reduce((s, r) => s + (r.id === 4 ? 0 : r.correct), 0)) /
       f.rows.reduce((s, r) => s + r.cost * r.answered, 0),
   )
+})
+test('challenge holds population, seed, task and validator count constant', () => {
+  const base = presets[2].rules
+  const results = evaluateChallenge(base)
+  assert.equal(results.length, 3)
+  assert(results.every((x) => x.passed))
+  assert.deepEqual(results, evaluateChallenge({ ...base, risk: 10, seed: 1, task: 2, validators: 9 }))
+  assert(!evaluateChallenge({ ...base, risk: 10, audit: 0 }).every((x) => x.passed))
 })
