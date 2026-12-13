@@ -1,3 +1,5 @@
+import { draw } from './draw.ts'
+import { verifyRound } from './verification.ts'
 export const miners = [
   {
     name: 'Honest',
@@ -158,13 +160,6 @@ export function adjust(weights: number[], index: number, value: number) {
   return rest
 }
 
-// Indexed draws keep task outcomes independent of changes to the scoring policy.
-function draw(seed: number, round: number, stream: number) {
-  let x = (Math.imul(seed, 0x9e3779b1) ^ Math.imul(round, 0x7f4a7c15) ^ Math.imul(stream, 0x85ebca6b)) >>> 0
-  x = Math.imul(x ^ (x >>> 16), 0x7feb352d)
-  x = Math.imul(x ^ (x >>> 15), 0x846ca68b)
-  return ((x ^ (x >>> 16)) >>> 0) / 4294967296
-}
 export interface Player {
   accuracy: number
   ms: number
@@ -203,23 +198,6 @@ export interface Frame {
   concentration: number
   efficiency: number
   alignment: number
-}
-function verifyRound(r: Rules, round: number, ids: number[]) {
-  const requests = ids
-    .flatMap((id) => Array.from({ length: r.validators }, (_, v) => ({ id, v })))
-    .filter(({ id, v }) => draw(r.seed, round, id * 200 + 30 + v) * 100 < r.audit)
-  const limit = Math.floor((r.auditBudget ?? 36) / 2)
-  if (requests.length > limit) {
-    const priority = ({ id, v }: { id: number; v: number }) => draw(r.seed, round, id * 200 + 60 + v)
-    requests.sort((a, b) => priority(a) - priority(b))
-    requests.length = limit
-  }
-  const penalties = new Set<number>()
-  for (const { id, v } of requests) {
-    const probability = id >= 3 && id <= 5 ? 100 - (r.miss ?? 0) : (r.falseAlarm ?? 0)
-    if (draw(r.seed, round, id * 200 + 90 + v) * 100 < probability) penalties.add(id)
-  }
-  return { penalties, spend: requests.length * 2, delay: requests.length * 5 }
 }
 function assess(r: Rules, round: number, id: number, hit: boolean, player?: Player) {
   const spec = player ?? miners[id]

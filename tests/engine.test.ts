@@ -231,3 +231,12 @@ test('admission is applied before winner selection and cannot exclude all miners
     }
   }
 })
+import { verifyRound } from '../src/verification.ts'
+test('the check list distinguishes inspected miners from those actually penalized', () => {
+  const ids = [0, 1, 2, 3, 4, 5]
+  const r = { ...standard, audit: 100, miss: 100 }
+  const scan = verifyRound(r, 1, ids)
+  assert.deepEqual([...scan.checked], ids)
+  assert.equal(scan.penalties.size, 0)
+  assert.equal(verifyRound({ ...r, auditBudget: 0 }, 1, ids).checked.size, 0)
+})
