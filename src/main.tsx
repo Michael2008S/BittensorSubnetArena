@@ -1,3 +1,4 @@
+import { Home } from './Home'
 import { ValidatorGame } from './ValidatorGame'
 import { Career } from './MinerCareer'
 import { Archive, version, validSnapshot, type Snapshot } from './Archive'
@@ -41,10 +42,10 @@ import {
 
 const pages = ['学习闯关', '模拟竞技场', '机制工坊']
 const icons = [Gamepad2, Swords, Blocks]
-const pageKeys = ['learn', 'simulate', 'build', 'miner', 'validator']
+const pageKeys = ['learn', 'simulate', 'build', 'miner', 'validator', 'home']
 const currentPage = () => {
   const i = pageKeys.indexOf(location.hash.slice(1))
-  return i < 0 ? 1 : i
+  return i < 0 ? 5 : i
 }
 type Popup =
   | 'archive'
@@ -394,7 +395,7 @@ function App() {
     >
       <header className="top">
         <div className="shell">
-          <button className="brand" onClick={() => go(1)}>
+          <button className="brand" title="角色首页" onClick={() => go(5)}>
             <img src="./icon.svg" alt="" />
             Subnet Arena
           </button>
@@ -471,7 +472,9 @@ function App() {
             edit={() => go(2)}
           />
         )}
-        {page === 4 ? (
+        {page === 5 ? (
+          <Home go={go} />
+        ) : page === 4 ? (
           <ValidatorGame />
         ) : page === 3 ? (
           <Career />

@@ -27,6 +27,7 @@ const go = async () => {
       ? new URL('../Subnet-Arena.html', import.meta.url).href
       : process.env.ARENA_URL || 'http://127.0.0.1:5186',
   )
+  if (!new URL(page.url()).hash) await btn('自由模拟').click()
   await btn('开始模拟').waitFor({ timeout: 8000 })
 }
 try {
@@ -211,5 +212,25 @@ async function verify() {
   await click('删除 测试规则')
   await click('删除')
   assert.equal(await btn('测试规则').count(), 0)
+  await click('Subnet Arena')
+  await page.setViewportSize({ width: 320, height: 820 })
+  await noOverflow()
+  await click('矿工经营')
+  await noOverflow()
+  await click('投入 142 点并运行')
+  await page.reload()
+  await page.getByText(/第 2 期 · 实时推理/).waitFor()
+  await click('Subnet Arena')
+  await click('验证者值班')
+  await noOverflow()
+  await click('复核答卷 1')
+  await click('复核答卷 2')
+  assert(await btn('复核答卷 3').isDisabled())
+  await click('提交判定')
+  await page.getByText(/漏判 3 · 误判 0/).waitFor()
+  await click('下一期')
+  await click('Subnet Arena')
+  await click('子网创建者')
+  await btn('应用到竞技场').waitFor()
   console.log('Passed layout, preview, controls, comparison, export, six stages, storage & presets.')
 }
