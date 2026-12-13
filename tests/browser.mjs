@@ -154,6 +154,25 @@ async function verify() {
     json.frames.at(-1).rows.reduce((s, r) => s + r.total, 0),
     10000,
   )
+  await click('实验历史')
+  const upload = async (value) =>
+    page
+      .getByLabel('导入模拟数据')
+      .setInputFiles({ name: 'test.json', mimeType: 'application/json', buffer: Buffer.from(value) })
+  await upload(result)
+  await modal.getByText(/已核对并导入/).waitFor()
+  assert.equal(await modal.locator('.snapshot').count(), 2)
+  json.frames[0].rows[0].total++
+  await upload(JSON.stringify(json))
+  await modal.getByText(/导入失败/).waitFor()
+  assert.equal(await modal.locator('.snapshot').count(), 2)
+  await page.getByLabel('回放轮次').first().press('Home')
+  await btn('恢复记录').first().click()
+  assert.equal(await num(), 1)
+  await page.reload()
+  await click('实验历史')
+  await btn('恢复记录').first().click()
+  assert.equal(await num(), 100)
   await click('全部记录')
   assert.equal(await modal.locator('.event').count(), 100)
   await modal.locator('summary').first().click()

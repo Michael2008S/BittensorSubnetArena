@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { miners, validRules, rounds, type Frame, type Rules } from './engine'
+import { simulate, standard, miners, validRules, rounds, type Frame, type Rules } from './engine'
 
 export const version = 'arena-1.1'
 export type Snapshot = {
@@ -33,22 +33,64 @@ export function validSnapshot(s: Snapshot) {
   )
 }
 export function Archive({
+  add,
+  canSave,
   items,
   save,
   restore,
 }: {
+  canSave: boolean
+  add: (s: Snapshot) => void
   items: Snapshot[]
   save: () => void
   restore: (s: Snapshot, n: number) => void
 }) {
+  const [message, setMessage] = useState('')
+  async function upload(file: File) {
+    try {
+      if (file.size > 2_000_000) throw Error()
+      const { version: v, round, rules, frames, name, mode, at } = JSON.parse(await file.text())
+      const item: Snapshot = { version: v, round, rules, name, mode, at, result: frames.at(-1) }
+      if (
+        !validSnapshot(item) ||
+        !Array.isArray(frames) ||
+        frames.length !== round ||
+        Object.keys(rules).some((k) => !Object.hasOwn(standard, k))
+      )
+        throw Error()
+      const replay = simulate(rules, round)
+      if (JSON.stringify(replay) !== JSON.stringify(frames)) throw Error()
+      add({ ...item, result: replay[round - 1] })
+      setMessage('已核对并导入 ' + round + ' 轮记录。')
+    } catch {
+      setMessage('导入失败，请使用本版本导出的完整 JSON 文件（最大 2 MB）。')
+    }
+  }
   return (
     <>
       <p className="muted">
         完成比赛自动保存，也可手动记录当前轮。保留最近 12 条，按原版本和种子重算回放。恢复后可继续模拟。
       </p>
-      <button className="btn small" onClick={save}>
+      <button className="btn small" disabled={!canSave} onClick={save}>
         记录当前轮
       </button>
+      <p>
+        <label>
+          导入模拟数据{' '}
+          <input
+            style={{ maxWidth: '100%' }}
+            aria-label="导入模拟数据"
+            type="file"
+            accept=".json"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) void upload(file)
+              e.target.value = ''
+            }}
+          />
+        </label>
+      </p>
+      <p role="status">{message}</p>
       {items.map((s, i) => (
         <Entry key={s.at + '-' + i} item={s} restore={restore} />
       ))}

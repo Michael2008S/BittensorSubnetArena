@@ -349,6 +349,9 @@ function App() {
       mode: started ? 'run' : 'preview',
       result: frame,
     }
+    addSnapshot(item)
+  }
+  function addSnapshot(item: Snapshot) {
     setSnapshots((old) => [item, ...old].slice(0, 12))
   }
   function restore(s: Snapshot, n: number) {
@@ -536,7 +539,7 @@ function App() {
       )}
       {popup === 'archive' && (
         <Modal title="实验历史" onClose={close}>
-          <Archive items={snapshots} save={record} restore={restore} />
+          <Archive canSave={!!frame} add={addSnapshot} items={snapshots} save={record} restore={restore} />
         </Modal>
       )}
       {popup === 'log' && (
