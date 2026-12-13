@@ -36,6 +36,15 @@ try {
   await btn('下一轮').click()
   assert.equal(Number(await page.locator('.hud strong').innerText()), 1)
   assert.equal(await page.locator('.preview-bar').count(), 0)
+  assert.equal(await page.locator('.answers i').count(), 60)
+  assert.equal(await page.locator('.m0 .correct').count(), 9)
+  assert.equal(
+    await page.locator('.m3 .answers i:not([class="correct"]):not([class="incorrect"])').count(),
+    8,
+  )
+  await page.setViewportSize({ width: 320, height: 830 })
+  await page.locator('.scene').screenshot({ path: 'test-results/round-one.png' })
+  await page.setViewportSize({ width: 1440, height: 1024 })
   await go()
   await page.reload()
   if (!process.argv.includes('--quick')) await verify()

@@ -309,6 +309,14 @@ export function Board({ rules, frames, round, miner, guide, controls }: BoardPro
           </span>
         </button>
       </div>
+      {controls.started && !expanded && (
+        <div className="answer-key">
+          <span>🟩 答对</span>
+          <span>🟥 答错</span>
+          <span>▧ 跳过</span>
+          <span>光线表示抽查，! 表示判罚</span>
+        </div>
+      )}
       <div className="metrics">
         {metricKeys.map((key, i) => {
           const Icon = metricIcons[i]
