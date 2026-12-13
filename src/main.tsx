@@ -1,3 +1,4 @@
+import { SharePanel } from './SharePanel'
 import { ContestPage } from './ContestPage'
 import { Home } from './Home'
 import { ValidatorGame } from './ValidatorGame'
@@ -206,6 +207,7 @@ function Workshop({
           <ArrowRight />
         </button>
       </div>
+      <SharePanel rules={rules} change={change} />
       {message && <p role="status">{message}</p>}
       {saved.length > 0 && (
         <div className="panel collection">

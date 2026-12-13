@@ -37,3 +37,19 @@ test('each stage is attainable and hidden final uses three environments', () => 
   })
   assert(!runStage(2, presets[1].rules).passed)
 })
+import { encodeSubnet, decodeSubnet } from '../src/share.ts'
+test('shared rules reproduce Unicode subnet settings and reject malformed codes', () => {
+  const rules = {
+    ...standard,
+    subnet: '星河 🪐',
+    emblem: 3,
+    reward: 830,
+    requireAll: true,
+    maxDelay: 350,
+    dynamic: true,
+  }
+  assert.deepEqual(decodeSubnet(encodeSubnet(rules)), rules)
+  assert.throws(() => decodeSubnet('SA2-abc'))
+  assert.throws(() => decodeSubnet('SA1-' + btoa(JSON.stringify({ ...standard, emblem: 6 }))))
+  assert.throws(() => decodeSubnet('SA1-' + btoa(JSON.stringify({ ...standard, unknown: 1 }))))
+})
