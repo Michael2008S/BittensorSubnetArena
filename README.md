@@ -1,5 +1,7 @@
 # Subnet Arena
 
+**[在线试玩 Subnet Arena](https://subnet-arena.vercel.app/)** · 无需安装，打开浏览器即可体验。
+
 **Learn Mining. Design Incentives. Test Intelligence.**
 
 怎样避免把最高奖励发给只答两道简单题的模型？在 Subnet Arena，你可以先做矿工，再做验证者，最后亲自设计奖励规则。浏览器可离线运行教学模拟。启动本机服务后，还可与其他账户参赛、读取链上快照。
