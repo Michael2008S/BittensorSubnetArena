@@ -106,7 +106,7 @@ export function Guide({ rules: r }: { rules: Rules }) {
       </p>
       <h3>怎样读懂指标</h3>
       <p>
-        <b>网络质量</b>
+        <b>奖励加权质量</b>
         　以每轮奖励为权重，对各类矿工答对题数占全部题的比例求累计加权平均。复制答案的原创贡献记为零。
       </p>
       <p>
@@ -122,7 +122,7 @@ export function Guide({ rules: r }: { rules: Rules }) {
       </p>
       <p>
         <b>运行效率</b>
-        　速度分和成本效率分的平均值，再按每轮奖励加权。快速猜测也可能拿到高效率分，需要结合网络质量一起看。
+        　速度分和成本效率分的平均值，再按每轮奖励加权。快速猜测也可能拿到高效率分，需要结合奖励加权质量一起看。
       </p>
       <h3>模拟边界</h3>
       <p>
@@ -157,7 +157,14 @@ export function Compare({
   const run = (i: number) => simulate({ ...options[i].rules, seed: rules.seed }).at(-1)!
   const first = run(a),
     second = run(b)
-  const values = (f: Frame) => [f.quality, f.riskShare, f.concentration, f.alignment, f.efficiency]
+  const values = (f: Frame) => [
+    f.quality,
+    f.riskShare,
+    f.concentration,
+    f.alignment,
+    f.efficiency,
+    f.outputRate,
+  ]
   return (
     <>
       <p className="muted">固定随机种子 {rules.seed}，两组各运行 100 轮。变化以百分点（pp）表示。</p>
@@ -186,7 +193,7 @@ export function Compare({
           ))}
           <span />
         </div>
-        {[...metrics, '贡献匹配度', '运行效率'].map((m, i) => {
+        {[...metrics, '贡献匹配度', '运行效率', '原创答对率'].map((m, i) => {
           const v1 = values(first)[i],
             v2 = values(second)[i],
             delta = v2 - v1
@@ -202,6 +209,12 @@ export function Compare({
             </div>
           )
         })}
+        <div className="compare-row">
+          <b>每百成本答对题数</b>
+          <span>{first.perCost.toFixed(2)}</span>
+          <span>{second.perCost.toFixed(2)}</span>
+          <span>{(second.perCost - first.perCost).toFixed(2)} 题</span>
+        </div>
         <h3>各类矿工的累计奖励</h3>
         {miners.map(({ name }, i) => {
           const l = rowFor(first, i).total,
@@ -228,7 +241,7 @@ export function Compare({
       <details>
         <summary>指标解释</summary>
         <p className="muted">
-          网络质量按奖励加权计算原创正确率。风险奖励占比为挑题、复制、随机策略的奖励份额。集中度取第一名的奖励份额。贡献匹配度为
+          原创答对率按各组人数统计全部任务，跳过和复制均不计入正确题量。每百成本答对题数按原创答对总量和推理总成本计算。奖励加权质量按奖励加权计算原创正确率。风险奖励占比为挑题、复制、随机策略的奖励份额。集中度取第一名的奖励份额。贡献匹配度为
           100%
           减去使奖励与原创正确题量成比例所需重新分配的份额。运行效率为按奖励加权的速度分与成本效率分均值。
         </p>

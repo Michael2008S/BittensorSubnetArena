@@ -39,7 +39,7 @@ const mobilePositions = [
   [76, 77],
 ]
 const metricKeys = ['quality', 'riskShare', 'concentration'] as const
-export const metrics = ['网络质量', '风险奖励占比', '奖励集中度']
+export const metrics = ['奖励加权质量', '风险奖励占比', '奖励集中度']
 const metricIcons = [Gauge, TriangleAlert, ChartPie]
 const metricColors = ['#13af80', '#f66a50', '#8762ec']
 export function percent(value: number) {

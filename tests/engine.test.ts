@@ -132,3 +132,17 @@ test('learner competes as a seventh participant without minting extra points', (
   assert.equal(rowFor(f, 6).accuracy, 80)
   assert(rowFor(simulate(standard, 10, { ...p, accuracy: 100 }).at(-1)!, 6).total > rowFor(f, 6).total)
 })
+test('payout weights do not change task production or unit costs', () => {
+  const a = simulate(presets[1].rules).at(-1)!
+  const b = simulate(presets[2].rules).at(-1)!
+  assert.equal(a.outputRate, b.outputRate)
+  assert.equal(a.perCost, b.perCost)
+  assert.notEqual(a.quality, b.quality)
+  const f = simulate(standard, 1)[0]
+  assert.equal(f.outputRate, f.rows.reduce((s, r) => s + r.quality, 0) / 6)
+  assert.equal(
+    f.perCost,
+    (100 * f.rows.reduce((s, r) => s + (r.id === 4 ? 0 : r.correct), 0)) /
+      f.rows.reduce((s, r) => s + r.cost, 0),
+  )
+})
